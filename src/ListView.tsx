@@ -52,6 +52,7 @@ import { doelen, IN_LIJST, LIJST_PREFIX, staatInGoogle, type GoogleOpslag, type 
 import { MoreAbove, MoreBelow } from './MoreItems'
 import { SyncKeuze } from './SyncKeuze'
 import { useScrollList, type Grip } from './scrollList'
+import { schermAanKan, useSchermAan } from './schermAan'
 import { gesprokenMoment } from './spraakDatum'
 import { spokenTekst } from './speech'
 
@@ -136,7 +137,7 @@ interface Props {
    * Nieuwe naam en kenmerken voor het lijstje, en met Google, automatisch de schakelaar Alle items met een datum;
    * `false` als de naam niet kan (de melding staat dan onderaan) (F37, F41, F48).
    */
-  onInstellen: (naam: string, kenmerken: Kenmerken, googleAlle?: boolean) => boolean
+  onInstellen: (naam: string, kenmerken: Kenmerken, googleAlle?: boolean, schermAan?: boolean) => boolean
   /** Google, automatisch: de schakelaar Items met een datum (F48). */
   onGoogleAlle: (alle: boolean) => void
   /** Google, automatisch: de schakelaar Het hele lijstje (F52). */
@@ -484,7 +485,10 @@ export default function ListView({
   const [instellen, setInstellen] = useState<{
     naam: string
     kenmerken: Kenmerken
+    schermAan: boolean
   } | null>(null)
+  // Scherm aan houden zolang dit lijstje open is (F54).
+  useSchermAan(lijstje.schermAan === true)
   // De vraag om in te loggen bij Google, voordat Google, automatisch de agenda wordt (F49).
   const [googleVraag, setGoogleVraag] = useState(false)
   // Omzetten van Google, automatisch naar een andere keuze, of Datum uit: wat met de items die in Google staan (F48)?
@@ -1062,6 +1066,7 @@ export default function ListView({
               if (!open)
                 setInstellen({
                   naam: lijstje.naam,
+                  schermAan: lijstje.schermAan === true,
                   kenmerken: {
                     ...kenmerken,
                     tijd: lijstje.kenmerken?.tijd === true,
@@ -1111,7 +1116,7 @@ export default function ListView({
                 e.preventDefault()
                 // Een goede naam: bewaren en sluiten; anders blijft het vak open met de melding onderaan (F37).
                 const bewaar = () => {
-                  if (onInstellen(instellen.naam, instellen.kenmerken)) setInstellen(null)
+                  if (onInstellen(instellen.naam, instellen.kenmerken, undefined, instellen.schermAan)) setInstellen(null)
                 }
                 // Datum uit bij Google, automatisch met items in Google: eerst vragen wat ermee moet (F48).
                 const { keys, aantal } =
@@ -1172,6 +1177,22 @@ export default function ListView({
                   )
                 })}
               </div>
+              <p className="instellen-uitleg scherm-aan-kop">Scherm</p>
+              <div className="kenmerken scherm-aan">
+                <label className={schermAanKan() ? 'kenmerk' : 'kenmerk off'}>
+                  <span>Scherm aan houden zolang dit lijstje open is</span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    className="herinnering-switch"
+                    aria-label="Scherm aan houden"
+                    checked={schermAanKan() && instellen.schermAan}
+                    disabled={!schermAanKan()}
+                    onChange={(e) => setInstellen({ ...instellen, schermAan: e.target.checked })}
+                  />
+                </label>
+              </div>
+              {!schermAanKan() && <p className="scherm-aan-uitleg">Dit kan niet op dit toestel of in deze browser.</p>}
               {(instellen.kenmerken.datum || lijstje.agenda === GOOGLE_AUTO) && (
                 <p className="instellen-agenda">
                   Synchroniseren of delen: {lijstje.agenda ? keuzeLabel(lijstje.agenda) : 'nog niet gekozen'}{' '}
