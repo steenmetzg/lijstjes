@@ -29,4 +29,10 @@ describe('AC58: Over Lijstjes en privacy op het web (F21, F53)', () => {
     expect(over).toContain('href="./privacy.html"')
     expect(over).toContain('href="./"')
   })
+
+  it('de voorwaarden bestaan en de homepage en de privacyverklaring linken ernaartoe', () => {
+    expect(lees('voorwaarden.html')).toContain('href="./privacy.html"')
+    expect(lees('over.html')).toContain('href="./voorwaarden.html"')
+    expect(lees('privacy.html')).toContain('href="./voorwaarden.html"')
+  })
 })
