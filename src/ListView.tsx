@@ -1177,9 +1177,10 @@ export default function ListView({
                   )
                 })}
               </div>
+              <p className="instellen-uitleg scherm-aan-kop">Scherm</p>
               <div className="kenmerken scherm-aan">
                 <label className={schermAanKan() ? 'kenmerk' : 'kenmerk off'}>
-                  <span>Scherm aan houden</span>
+                  <span>Scherm aan houden zolang dit lijstje open is</span>
                   <input
                     type="checkbox"
                     role="switch"
@@ -1191,11 +1192,7 @@ export default function ListView({
                   />
                 </label>
               </div>
-              <p className="scherm-aan-uitleg">
-                {schermAanKan()
-                  ? 'Het scherm gaat niet uit zolang dit lijstje open is.'
-                  : 'Dit kan niet op dit toestel of in deze browser.'}
-              </p>
+              {!schermAanKan() && <p className="scherm-aan-uitleg">Dit kan niet op dit toestel of in deze browser.</p>}
               {(instellen.kenmerken.datum || lijstje.agenda === GOOGLE_AUTO) && (
                 <p className="instellen-agenda">
                   Synchroniseren of delen: {lijstje.agenda ? keuzeLabel(lijstje.agenda) : 'nog niet gekozen'}{' '}

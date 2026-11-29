@@ -54,7 +54,6 @@ describe('AC59: scherm aan houden per lijstje', () => {
     const knop = within(box).getByRole('switch', { name: 'Scherm aan houden' })
     expect(knop).not.toBeChecked()
     expect(knop).toBeEnabled()
-    expect(within(box).getByText(/Het scherm gaat niet uit zolang dit lijstje open is/)).toBeInTheDocument()
     expect(wl.request).not.toHaveBeenCalled()
 
     await user.click(knop)
