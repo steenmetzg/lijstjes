@@ -31,7 +31,8 @@ export default function Info({ onClose }: Props) {
         <p>
           Je kunt zoveel lijstjes bijhouden als je wilt, elk met een eigen naam. Ook de volgorde van je lijstjes bepaal
           je zelf. Lijstjes onthoudt welk lijstje je het laatst gebruikte en opent dat meteen. Een lijstje gooi je weg
-          op Mijn lijstjes. In een lijstje gooi je met één tik alle afgevinkte items weg, of alle items.
+          op Mijn lijstjes. In een lijstje gooi je met één tik alle afgevinkte items weg, of alle items. Per lijstje
+          kun je het scherm aan houden, zodat het niet uitgaat terwijl je bijvoorbeeld door de winkel loopt.
         </p>
       </section>
 

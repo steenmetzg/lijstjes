@@ -995,6 +995,28 @@ h2 {
   color: var(--muted);
 }
 
+/* Scherm aan houden, apart onder de kenmerken met een eigen kopje (F54). */
+.scherm-aan-kop {
+  margin-top: 12px !important;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #eceef1);
+}
+
+.scherm-aan .kenmerk span {
+  padding-right: 12px;
+  text-wrap: balance;
+}
+
+.kenmerken.scherm-aan {
+  margin-bottom: 12px;
+}
+
+.scherm-aan-uitleg {
+  margin: 2px 0 10px !important;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 .instellen-agenda {
   margin-top: 6px !important;
 }
