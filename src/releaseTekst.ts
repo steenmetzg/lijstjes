@@ -12,6 +12,8 @@
  *   [prullenbak] het prullenbakje
  */
 export const RELEASE_TEKSTEN: Record<string, string> = {
+  // Alleen de gebruiksvoorwaarden op het web: geen eigen tekst.
+  '1.9.6': '',
   '1.9.5':
     'Je kan nu per lijstje het scherm aan houden, handig in de winkel. Zet het aan met de schuifjes [schuifjes] van het lijstje.',
   // Alleen de privacyverklaring en de pagina Over Lijstjes voor de verificatie bij Google: geen eigen tekst.
