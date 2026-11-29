@@ -312,7 +312,7 @@ export default function App() {
   }
 
   /** Nieuwe naam en kenmerken van het huidige lijstje; `false` als de naam niet kan (F37, F41). */
-  function instellen(naam: string, kenmerken: Kenmerken, googleAlle?: boolean): boolean {
+  function instellen(naam: string, kenmerken: Kenmerken, googleAlle?: boolean, schermAan?: boolean): boolean {
     const l = lijstje
     const anders = naam.trim() !== l.naam
     const problem = anders ? nameError(lijstjes, naam, l.id) : null
@@ -326,13 +326,15 @@ export default function App() {
         .map(([k]) => [k, true]),
     )
     update(l.id, (x) => {
-      const { kenmerken: _oud, googleAlle: _alle, ...rest } = x
+      const { kenmerken: _oud, googleAlle: _alle, schermAan: _scherm, ...rest } = x
       const alle = googleAlle ?? x.googleAlle !== false
+      const scherm = schermAan ?? x.schermAan === true
       return {
         ...rest,
         naam: anders ? naam.trim() : x.naam,
         ...(Object.keys(aan).length > 0 && { kenmerken: aan }),
         ...(!alle && { googleAlle: false as const }),
+        ...(scherm && { schermAan: true as const }),
       }
     })
     // Een kenmerk uitzetten verbergt de ingevulde waarden, maar gooit ze niet weg (F41).

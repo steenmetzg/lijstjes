@@ -56,6 +56,8 @@ export interface Lijstje {
   googleAlle?: false
   /** Met Google, automatisch: het hele lijstje staat als eigen lijst in Google Tasks (F52). */
   googleLijst?: true
+  /** Het scherm blijft aan zolang dit lijstje open is (F54). */
+  schermAan?: true
 }
 
 /** Staat het hele lijstje als eigen lijst in Google Tasks (F52)? */
@@ -137,7 +139,10 @@ export const HERINNERINGEN_KEY = `${KEY_PREFIX}herinneringen`
 export const KENMERKEN_KEY = `${KEY_PREFIX}kenmerken`
 
 export interface KenmerkenOpslag {
-  lijstjes: Record<string, { kenmerken: Kenmerken; agenda?: AgendaKeuze; googleAlle?: false; googleLijst?: true }>
+  lijstjes: Record<
+    string,
+    { kenmerken: Kenmerken; agenda?: AgendaKeuze; googleAlle?: false; googleLijst?: true; schermAan?: true }
+  >
   items: Record<string, { wanneer?: string; inAgenda?: string; notitie?: string; aantal?: string; google?: boolean }>
 }
 
@@ -360,6 +365,7 @@ export function splitKenmerken(lijstjes: readonly Lijstje[]): KenmerkenOpslag {
       ...(l.agenda && { agenda: l.agenda }),
       ...(l.googleAlle === false && { googleAlle: false as const }),
       ...(l.googleLijst === true && { googleLijst: true as const }),
+      ...(l.schermAan === true && { schermAan: true as const }),
     }
     for (const i of l.items) {
       const extra = {
@@ -432,6 +438,7 @@ export function mergeHerinneringen(lijstjes: Lijstje[], herinneringen: unknown, 
       ...(isAgendaKeuze(agenda) && { agenda }),
       ...(nieuw?.googleAlle === false && { googleAlle: false as const }),
       ...(nieuw?.googleLijst === true && { googleLijst: true as const }),
+      ...(nieuw?.schermAan === true && { schermAan: true as const }),
     }
   })
 }
