@@ -106,6 +106,7 @@ describe('AC25: kenmerken kiezen', () => {
       'Zonder jaar',
       'Tijd',
       'Notitie',
+      'Scherm aan houden',
     ])
     expect(switches.every((s) => !(s as HTMLInputElement).checked)).toBe(true)
     // Tijd hoort bij een datum.
