@@ -1193,7 +1193,7 @@ export default function ListView({
               </div>
               <p className="scherm-aan-uitleg">
                 {schermAanKan()
-                  ? 'Het scherm gaat niet uit zolang dit lijstje open is, bijvoorbeeld in de winkel. Dat kost wat extra batterij.'
+                  ? 'Het scherm gaat niet uit zolang dit lijstje open is.'
                   : 'Dit kan niet op dit toestel of in deze browser.'}
               </p>
               {(instellen.kenmerken.datum || lijstje.agenda === GOOGLE_AUTO) && (
