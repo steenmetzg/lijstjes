@@ -12,6 +12,8 @@
  *   [prullenbak] het prullenbakje
  */
 export const RELEASE_TEKSTEN: Record<string, string> = {
+  '1.10.0':
+    'Nieuw: Automatische backup. Lijstjes maakt dan elke dag vanzelf een backup, in je Google Drive of op je telefoon. Zet het aan in Instellingen en backup (het tandwieltje op Mijn lijstjes).',
   // Alleen de gebruiksvoorwaarden op het web: geen eigen tekst.
   '1.9.6': '',
   '1.9.5':

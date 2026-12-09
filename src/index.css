@@ -214,6 +214,11 @@ h2 {
   gap: 8px;
 }
 
+/* De uitleg onder de knoppen van Automatische backup (F55). */
+.auto-uitleg {
+  margin: 12px 0 0;
+}
+
 .wide-button {
   display: flex;
   align-items: center;
