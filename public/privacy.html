@@ -44,7 +44,7 @@
         <img src="./icon-192.png" alt="" width="56" height="56" />
         <div>
           <h1>Privacyverklaring</h1>
-          <p class="tagline">Lijstjes · bijgewerkt op 27 november 2026</p>
+          <p class="tagline">Lijstjes · bijgewerkt op 9 december 2026</p>
         </div>
       </header>
       <nav class="lang"><a href="#english">English below</a> · <a href="./over.html">Over Lijstjes</a></nav>
@@ -55,6 +55,8 @@
           <li>Je lijstjes staan alleen op je eigen telefoon. Lijstjes heeft geen server en geen accounts.</li>
           <li>Kies je bij een lijstje <strong>Google, automatisch</strong>, dan gaan de items van dat lijstje
             rechtstreeks van je telefoon naar je eigen Google Agenda of Google Tasks. Niemand anders krijgt ze.</li>
+          <li>Zet je de <strong>automatische backup naar Google Drive</strong> aan, dan gaat elke dag een backup van
+            je lijstjes rechtstreeks van je telefoon naar je eigen Google Drive.</li>
           <li>Lijstjes telt anoniem hoe vaak de app wordt geopend en geïnstalleerd, zonder cookies en zonder wat je
             invult.</li>
         </ul>
@@ -103,7 +105,7 @@
         <p>
           Je gegevens van Google gaan niet naar de maker van Lijstjes of naar een server, en worden niet gedeeld,
           verkocht of gebruikt voor advertenties of om AI-modellen te trainen. Lijstjes gebruikt ze alleen om je
-          lijstjes in Google bij te houden.
+          lijstjes in Google bij te houden en je backups in Google Drive te zetten.
         </p>
         <p>
           Het gebruik en doorgeven van gegevens die Lijstjes van Google-API's ontvangt, voldoet aan het
@@ -116,6 +118,25 @@
           <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>. Wat al in je agenda
           of in Google Tasks staat, blijft daar staan; dat kun je in Google verwijderen, of vóór het uitloggen in
           Lijstjes laten weghalen.
+        </p>
+      </section>
+
+      <section>
+        <h2>Automatische backup in Google Drive</h2>
+        <p>
+          Dit gebeurt alleen als je in Instellingen en backup bij <strong>Automatische backup</strong> kiest voor
+          <strong>Google Drive</strong> en Google toestemming geeft. Lijstjes vraagt dan om dit recht:
+        </p>
+        <ul>
+          <li><code>https://www.googleapis.com/auth/drive.file</code>: alleen de bestanden en mappen die Lijstjes zelf
+            in je Google Drive maakt. Je andere bestanden in Google Drive kan Lijstjes niet zien.</li>
+        </ul>
+        <p>
+          Elke dag, de eerste keer dat je de app opent, zet Lijstjes een backupbestand met al je lijstjes en items in de
+          map <em>Lijstjes backups</em> in je Google Drive. Lijstjes leest alleen welke backups in die map staan, zodat
+          het de oudste kan weggooien: de laatste 7 blijven bewaard. De toegangssleutel van Google geldt een uur en staat
+          alleen op je telefoon. Zet je de automatische backup uit, dan trekt Lijstjes de toegang in; de backups in je
+          Drive blijven staan tot je ze zelf weggooit.
         </p>
       </section>
 
@@ -159,7 +180,7 @@
 
       <div class="divider" id="english" lang="en">
         <h1>Privacy policy (English)</h1>
-        <p class="tagline">Lijstjes · last updated 27 November 2026</p>
+        <p class="tagline">Lijstjes · last updated 9 December 2026</p>
 
         <section>
           <h2>In short</h2>
@@ -167,6 +188,8 @@
             <li>Your lists are stored only on your own phone. Lijstjes has no server and no accounts.</li>
             <li>If you choose <strong>Google, automatisch</strong> for a list, the items of that list go directly from
               your phone to your own Google Calendar or Google Tasks. Nobody else receives them.</li>
+            <li>If you turn on <strong>automatic backup to Google Drive</strong>, a backup of your lists goes directly
+              from your phone to your own Google Drive once a day.</li>
             <li>Lijstjes anonymously counts how often the app is opened and installed, without cookies and without
               anything you type.</li>
           </ul>
@@ -215,7 +238,7 @@
           <p>
             Your Google user data is not sent to the developer of Lijstjes or to any server, and is not shared, sold,
             used for advertising or used to train AI models. Lijstjes uses it only to keep your lists in Google up to
-            date.
+            date and to store your backups in Google Drive.
           </p>
           <p>
             Lijstjes' use and transfer to any other app of information received from Google APIs will adhere to the
@@ -228,6 +251,26 @@
             <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>. Events and tasks
             already in Google stay there; you can delete them in Google, or let Lijstjes remove them before you sign
             out.
+          </p>
+        </section>
+
+        <section>
+          <h2>Automatic backup in Google Drive</h2>
+          <p>
+            This only happens when you choose <strong>Google Drive</strong> under <strong>Automatische backup</strong>
+            (automatic backup) in Instellingen en backup and give Google your permission. Lijstjes then requests this
+            scope:
+          </p>
+          <ul>
+            <li><code>https://www.googleapis.com/auth/drive.file</code>: only the files and folders that Lijstjes
+              itself creates in your Google Drive. Lijstjes cannot see your other files in Google Drive.</li>
+          </ul>
+          <p>
+            Once a day, the first time you open the app, Lijstjes puts a backup file with all your lists and items in
+            the folder <em>Lijstjes backups</em> in your Google Drive. Lijstjes only reads which backups are in that
+            folder, so it can delete the oldest: the latest 7 are kept. The Google access token is valid for one hour
+            and is stored only on your phone. When you turn the automatic backup off, Lijstjes revokes its access; the
+            backups in your Drive stay there until you delete them yourself.
           </p>
         </section>
 

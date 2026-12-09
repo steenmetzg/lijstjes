@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { ArrowLeft, Download, FolderOpen, Mic, RotateCcw, Upload } from 'lucide-react'
+import { ArrowLeft, CircleOff, Cloud, Download, FolderOpen, Mic, RotateCcw, Smartphone, Upload } from 'lucide-react'
+import { laatsteTekst, type AutoBackup, type AutoMelding, type AutoSoort } from './autoBackup'
+import { BEWAAR, DRIVE_MAP } from './drive'
 import { backupFileName, contentCount, createBackup, parseBackup } from './backup'
 import ConfirmDialog from './ConfirmDialog'
 import { IS_TEST } from './storageKey'
@@ -24,6 +26,8 @@ interface Props {
   huidig: string
   speechEnabled: boolean
   onChangeSpeechEnabled: (on: boolean) => void
+  /** Automatische backup (F55). */
+  autoBackup: AutoBackup
   onRestore: (lijstjes: Lijstje[], huidig: string) => void
   onClose: () => void
 }
@@ -34,14 +38,26 @@ const FOLDER_TIMEOUT_MS = 5000
 type Message = { kind: 'ok' | 'error'; text: string }
 
 /** Het scherm "Instellingen en backup" (F16 t/m F20, F23, F26), zoals in WoonWerk. */
-export default function Settings({ lijstjes, huidig, speechEnabled, onChangeSpeechEnabled, onRestore, onClose }: Props) {
+export default function Settings({
+  lijstjes,
+  huidig,
+  speechEnabled,
+  onChangeSpeechEnabled,
+  autoBackup,
+  onRestore,
+  onClose,
+}: Props) {
   // Een gekozen backup die na bevestiging wordt ingelezen.
-  const [pendingRestore, setPendingRestore] = useState<{ result: ReturnType<typeof parseBackup>; when: string } | null>(null)
+  const [pendingRestore, setPendingRestore] = useState<{ result: ReturnType<typeof parseBackup>; when: string } | null>(
+    null,
+  )
   const [folder, setFolder] = useState<FileSystemDirectoryHandle | null>(null)
   const [message, setMessage] = useState<Message | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const [askAgain, setAskAgain] = useState(() => (isInstalledApp() ? null : askAgainFrom(new Date())))
   const [installMessage, setInstallMessage] = useState<string | null>(null)
+  const [autoMessage, setAutoMessage] = useState<AutoMelding | null>(null)
+  const [autoBezig, setAutoBezig] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -60,7 +76,8 @@ export default function Settings({ lijstjes, huidig, speechEnabled, onChangeSpee
       setFolder(chosen)
       setMessage({ kind: 'ok', text: `Backups worden opgeslagen in de map "${chosen.name}".` })
     } catch (error) {
-      if (!isAbortError(error)) setMessage({ kind: 'error', text: 'Deze map kan niet worden gebruikt. Kies een andere map.' })
+      if (!isAbortError(error))
+        setMessage({ kind: 'error', text: 'Deze map kan niet worden gebruikt. Kies een andere map.' })
     }
   }
 
@@ -85,7 +102,10 @@ export default function Settings({ lijstjes, huidig, speechEnabled, onChangeSpee
         saved = false
       }
       if (saved) {
-        setMessage({ kind: 'ok', text: `Backup van ${contentCount(lijstjes)} opgeslagen als ${name} in de map "${folder.name}".` })
+        setMessage({
+          kind: 'ok',
+          text: `Backup van ${contentCount(lijstjes)} opgeslagen als ${name} in de map "${folder.name}".`,
+        })
         return
       }
       downloadFile(name, text)
@@ -134,10 +154,34 @@ export default function Settings({ lijstjes, huidig, speechEnabled, onChangeSpee
     }
   }
 
+  async function handleAuto(soort: AutoSoort | null) {
+    if (autoBezig || (soort ?? undefined) === autoBackup.staat.soort) return
+    setAutoBezig(true)
+    if (soort) setAutoMessage({ kind: 'ok', text: 'Backup maken…' })
+    try {
+      setAutoMessage(await autoBackup.kies(soort))
+    } finally {
+      setAutoBezig(false)
+    }
+  }
+
+  const autoSoort = autoBackup.staat.soort
+  const laatste = autoSoort ? laatsteTekst(autoBackup.staat) : null
+  const autoUitleg =
+    autoSoort === 'drive'
+      ? `De backups staan in de map "${DRIVE_MAP}" in je Google Drive. De laatste ${BEWAAR} blijven bewaard.`
+      : autoSoort === 'telefoon'
+        ? folder
+          ? `De backups staan in de backupmap "${folder.name}". Lukt dat niet, dan gaan ze naar Downloads.`
+          : 'De backups gaan naar Downloads. Kies een backupmap om ze daar te bewaren.'
+        : null
+
   function handleShowInstallQuestion() {
     forgetLater()
     setAskAgain(null)
-    setInstallMessage('De vraag om de app op je telefoon te installeren staat onderaan in het startscherm als de app geïnstalleerd kan worden.')
+    setInstallMessage(
+      'De vraag om de app op je telefoon te installeren staat onderaan in het startscherm als de app geïnstalleerd kan worden.',
+    )
   }
 
   function handleFileInput(e: ChangeEvent<HTMLInputElement>) {
@@ -158,7 +202,10 @@ export default function Settings({ lijstjes, huidig, speechEnabled, onChangeSpee
       {speechSupported() && (
         <section className="setting">
           <h2>Spraak</h2>
-          <p className="muted">Met de microfoonknop rechts op de onderste regel van een lijstje spreek je items in. Werkt alleen met internet.</p>
+          <p className="muted">
+            Met de microfoonknop rechts op de onderste regel van een lijstje spreek je items in. Werkt alleen met
+            internet.
+          </p>
           <div className="modes single" role="group" aria-label="Spraak">
             <button
               type="button"
@@ -228,6 +275,46 @@ export default function Settings({ lijstjes, huidig, speechEnabled, onChangeSpee
         )}
       </section>
 
+      <section className="setting">
+        <h2>Automatische backup</h2>
+        <p className="muted">Elke dag maakt Lijstjes vanzelf een backup, de eerste keer dat je de app opent.</p>
+        <div className="modes" role="group" aria-label="Automatische backup">
+          {(
+            [
+              [null, 'Uit', CircleOff],
+              ['drive', 'Google Drive', Cloud],
+              ['telefoon', 'Telefoon', Smartphone],
+            ] as const
+          ).map(([soort, naam, Icon]) => {
+            const gekozen = (autoSoort ?? null) === soort
+            return (
+              <button
+                key={naam}
+                type="button"
+                className={gekozen ? 'mode selected' : 'mode'}
+                aria-pressed={gekozen}
+                disabled={autoBezig}
+                onClick={() => void handleAuto(soort)}
+              >
+                <Icon size={20} strokeWidth={1.75} aria-hidden />
+                <span>{naam}</span>
+              </button>
+            )
+          })}
+        </div>
+        {autoUitleg && (
+          <p className="muted auto-uitleg" data-testid="autobackup">
+            {autoUitleg}
+            {laatste && ` Laatste backup: ${laatste}.`}
+          </p>
+        )}
+        {autoMessage && (
+          <p className={autoMessage.kind === 'error' ? 'message error' : 'message'} role="status">
+            {autoMessage.text}
+          </p>
+        )}
+      </section>
+
       {(askAgain || installMessage) && (
         <section className="setting">
           <h2>App installeren</h2>
@@ -250,7 +337,10 @@ export default function Settings({ lijstjes, huidig, speechEnabled, onChangeSpee
         </section>
       )}
 
-      <p className="version">Versie: {__APP_VERSION__}{IS_TEST ? ' (testversie)' : ''}</p>
+      <p className="version">
+        Versie: {__APP_VERSION__}
+        {IS_TEST ? ' (testversie)' : ''}
+      </p>
     </main>
   )
 }

@@ -37,6 +37,7 @@ import { GOOGLE_AUTO, isAgenda, PER_ITEM, volgendeKeer, zetInAgenda, zichtbaar, 
 import GoogleMelding from './GoogleMelding'
 import type { Terug } from './google'
 import { useGoogle } from './useGoogle'
+import { useAutoBackup } from './autoBackup'
 import NewVersion, { Welkom } from './NewVersion'
 import { markVersionSeen, versionToAnnounce, welkomGezien, welkomTonen } from './newVersion'
 import Reminders from './Reminders'
@@ -108,6 +109,9 @@ export default function App() {
   )
   const google = useGoogle(lijstjes, screen === 'lijst' ? (lijstje?.id ?? null) : null, googleVerdwenen, googleVanLijst)
   const [googleMeldingWeg, setGoogleMeldingWeg] = useState(false)
+  // Elke dag vanzelf een backup, de eerste keer dat je de app opent (F55).
+  const autoBackupMelding = useCallback((m: { kind: 'ok' | 'error'; text: string }) => setNotice(m), [])
+  const autoBackup = useAutoBackup(lijstjes, huidig ?? lijstje?.id ?? '', autoBackupMelding)
   useEffect(() => {
     if (!google.inloggenNodig) setGoogleMeldingWeg(false)
   }, [google.inloggenNodig])
@@ -416,6 +420,7 @@ export default function App() {
         huidig={lijstje.id}
         speechEnabled={speechEnabled}
         onChangeSpeechEnabled={setSpeechEnabled}
+        autoBackup={autoBackup}
         onRestore={(restored, current) => {
           setLijstjes(restored)
           setHuidig(current)

@@ -1,0 +1,280 @@
+// Automatische backup (F55, AC60 t/m AC62).
+
+import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from './App'
+import { AUTO_KEY, backupNodig, laatsteTekst, loadAuto } from './autoBackup'
+import { DRIVE_TOKEN_KEY } from './drive'
+import { list, storeLists } from './test/helpers'
+
+const folderMemory = vi.hoisted(() => ({ handle: null as unknown }))
+vi.mock('./folderStore', () => ({
+  loadStoredFolder: async () => folderMemory.handle,
+  storeFolder: async (handle: unknown) => {
+    folderMemory.handle = handle
+  },
+}))
+
+function fakeFolder(name: string, permission = 'granted') {
+  const files: Record<string, string> = {}
+  return {
+    files,
+    handle: {
+      name,
+      queryPermission: async () => permission,
+      requestPermission: async () => permission,
+      getFileHandle: async (fileName: string) => ({
+        createWritable: async () => ({
+          write: async (text: string) => {
+            files[fileName] = text
+          },
+          close: async () => {},
+        }),
+      }),
+    },
+  }
+}
+
+/** Het venster van Google, nagebootst: geeft een token (of weigert) en onthoudt met welk recht en welke prompt. */
+const gis = vi.hoisted(() => ({
+  geef: true,
+  vragen: [] as { scope: string; prompt?: string }[],
+  ingetrokken: [] as string[],
+}))
+
+function installGoogle() {
+  ;(window as unknown as { google: unknown }).google = {
+    accounts: {
+      oauth2: {
+        initTokenClient: (o: { scope: string }) => {
+          const client = {
+            callback: (_: unknown) => {},
+            error_callback: (_: unknown) => {},
+            requestAccessToken: (r?: { prompt?: string }) => {
+              gis.vragen.push({ scope: o.scope, prompt: r?.prompt })
+              if (gis.geef) client.callback({ access_token: 'drive-token', expires_in: 3600 })
+              else client.error_callback(new Error('popup_closed'))
+            },
+          }
+          return client
+        },
+        revoke: (token: string) => gis.ingetrokken.push(token),
+      },
+    },
+  }
+}
+
+/** Google Drive, nagebootst: een map, de bestanden erin, en welke verzoeken er kwamen. */
+function fakeDrive(bestaand: string[] = []) {
+  const files = bestaand.map((name, n) => ({ id: `oud${n}`, name, created: n }))
+  const calls: string[] = []
+  let teller = 100
+  const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
+    const method = init.method ?? 'GET'
+    calls.push(`${method} ${url.replace(/\?.*/, '')}`)
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
+    if (method === 'POST' && url.includes('/upload/')) {
+      const name = /"name":"([^"]+)"/.exec(String(init.body))![1]
+      files.push({ id: `f${teller}`, name, created: teller++ })
+      return json({ id: `f${teller}` })
+    }
+    if (method === 'POST') return json({ id: 'map1' })
+    if (method === 'DELETE') {
+      const id = decodeURIComponent(url.split('/').pop()!)
+      files.splice(
+        files.findIndex((f) => f.id === id),
+        1,
+      )
+      return new Response(null, { status: 204 })
+    }
+    if (url.includes('?q=')) return json({ files: [...files].sort((a, b) => b.created - a.created) })
+    return json({ id: 'map1', trashed: false })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return { files, calls, fetchMock }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 9, 8, 30))
+  folderMemory.handle = null
+  gis.geef = true
+  gis.vragen = []
+  gis.ingetrokken = []
+  installGoogle()
+  storeLists([list('l1', 'AH', ['melk', 'brood'])], 'l1')
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+async function openSettings(user: ReturnType<typeof userEvent.setup>) {
+  const back = screen.queryByRole('button', { name: 'Terug naar Mijn lijstjes' })
+  if (back) await user.click(back)
+  await user.click(screen.getByRole('button', { name: 'Instellingen en backup' }))
+}
+
+describe('F55: wanneer de automatische backup nodig is', () => {
+  it('één keer per dag, alleen als hij aan staat', () => {
+    const now = new Date(2026, 11, 9, 8, 30)
+    expect(backupNodig({}, now)).toBe(false)
+    expect(backupNodig({ soort: 'drive' }, now)).toBe(true)
+    expect(backupNodig({ soort: 'drive', laatste: new Date(2026, 11, 9, 0, 5).toISOString() }, now)).toBe(false)
+    expect(backupNodig({ soort: 'telefoon', laatste: new Date(2026, 11, 8, 23, 59).toISOString() }, now)).toBe(true)
+    expect(laatsteTekst({ laatste: new Date(2026, 11, 8, 20, 15).toISOString(), waar: 'drive' }, now)).toBe(
+      'gisteren om 20:15 in Google Drive',
+    )
+    expect(AUTO_KEY.startsWith('lijstjes-')).toBe(true)
+    expect(DRIVE_TOKEN_KEY.startsWith('lijstjes-')).toBe(true)
+  })
+})
+
+describe('AC60: Automatische backup naar Google Drive', () => {
+  it('aanzetten vraagt Google om toegang tot Drive en zet meteen een backup in de map', async () => {
+    const drive = fakeDrive()
+    const user = userEvent.setup()
+    render(<App />)
+    await openSettings(user)
+    expect(screen.getByRole('button', { name: 'Uit' })).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(screen.getByRole('button', { name: 'Google Drive' }))
+
+    expect(gis.vragen).toEqual([{ scope: 'https://www.googleapis.com/auth/drive.file', prompt: 'consent' }])
+    expect(
+      await screen.findByText(/De eerste backup staat in de map "Lijstjes backups" in je Google Drive/),
+    ).toBeVisible()
+    expect(drive.files.map((f) => f.name)).toEqual(['2026-12-09-lijstjes.json'])
+    expect(screen.getByRole('button', { name: 'Google Drive' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('autobackup')).toHaveTextContent(
+      'De backups staan in de map "Lijstjes backups" in je Google Drive. De laatste 7 blijven bewaard. Laatste backup: vandaag om 08:30 in Google Drive.',
+    )
+    expect(loadAuto()).toMatchObject({ soort: 'drive', waar: 'drive', map: 'map1' })
+  })
+
+  it('maakt de volgende dag bij het openen vanzelf een backup en bewaart alleen de laatste 7', async () => {
+    const oud = ['01', '02', '03', '04', '05', '06', '07', '08'].map((d) => `2026-12-${d}-lijstjes.json`)
+    const drive = fakeDrive(oud)
+    localStorage.setItem(
+      AUTO_KEY,
+      JSON.stringify({ soort: 'drive', laatste: new Date(2026, 11, 8, 9).toISOString(), map: 'map1' }),
+    )
+    localStorage.setItem(DRIVE_TOKEN_KEY, JSON.stringify({ token: 'drive-token', tot: Date.now() + 3600_000 }))
+    render(<App />)
+
+    await waitFor(() => expect(drive.files).toHaveLength(7))
+    expect(drive.files.map((f) => f.name)).toEqual([...oud.slice(2), '2026-12-09-lijstjes.json'])
+    // Geen venster van Google: het token gold nog.
+    expect(gis.vragen).toEqual([])
+    await waitFor(() => expect(loadAuto().laatste).toBe(new Date(2026, 11, 9, 8, 30).toISOString()))
+
+    // Dezelfde dag nog eens terug in de app: geen tweede backup.
+    const voor = drive.calls.length
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    await act(async () => {})
+    expect(drive.calls.length).toBe(voor)
+  })
+
+  it('zonder geldige toegang wacht hij op de eerste tik en vraagt dan Google opnieuw (zonder toestemmingsvraag)', async () => {
+    const drive = fakeDrive()
+    localStorage.setItem(
+      AUTO_KEY,
+      JSON.stringify({ soort: 'drive', laatste: new Date(2026, 11, 8, 9).toISOString(), map: 'map1' }),
+    )
+    const user = userEvent.setup()
+    render(<App />)
+    await act(async () => {})
+    expect(drive.fetchMock).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Terug naar Mijn lijstjes' }))
+
+    expect(gis.vragen).toEqual([{ scope: 'https://www.googleapis.com/auth/drive.file', prompt: '' }])
+    await waitFor(() => expect(drive.files.map((f) => f.name)).toEqual(['2026-12-09-lijstjes.json']))
+  })
+
+  it('lukt het venster van Google niet, dan een melding en geen nieuwe poging bij elke tik', async () => {
+    fakeDrive()
+    gis.geef = false
+    localStorage.setItem(AUTO_KEY, JSON.stringify({ soort: 'drive' }))
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Terug naar Mijn lijstjes' }))
+    expect(await screen.findByText(/De dagelijkse backup in Google Drive is niet gelukt/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Instellingen en backup' }))
+    expect(gis.vragen).toHaveLength(1)
+  })
+
+  it('uitzetten trekt de toegang tot Drive in', async () => {
+    fakeDrive()
+    localStorage.setItem(AUTO_KEY, JSON.stringify({ soort: 'drive', laatste: new Date().toISOString() }))
+    localStorage.setItem(DRIVE_TOKEN_KEY, JSON.stringify({ token: 'drive-token', tot: Date.now() + 3600_000 }))
+    const user = userEvent.setup()
+    render(<App />)
+    await openSettings(user)
+    await user.click(screen.getByRole('button', { name: 'Uit' }))
+    expect(screen.getByText('Automatische backup staat uit.')).toBeVisible()
+    expect(gis.ingetrokken).toEqual(['drive-token'])
+    expect(loadAuto().soort).toBeUndefined()
+    expect(localStorage.getItem(DRIVE_TOKEN_KEY)).toBeNull()
+  })
+})
+
+describe('AC61: Automatische backup op de telefoon', () => {
+  it('met een backupmap zet hij de backup bij het openen stil in de map', async () => {
+    const folder = fakeFolder('Backups')
+    folderMemory.handle = folder.handle
+    localStorage.setItem(AUTO_KEY, JSON.stringify({ soort: 'telefoon' }))
+    render(<App />)
+    await waitFor(() => expect(Object.keys(folder.files)).toEqual(['2026-12-09-lijstjes.json']))
+    expect(JSON.parse(folder.files['2026-12-09-lijstjes.json']).lijstjes[0].naam).toBe('AH')
+    await waitFor(() => expect(loadAuto().waar).toBe('Backups'))
+  })
+
+  it('zonder map (of zonder toestemming) gaat hij bij de eerste tik naar Downloads, met een melding', async () => {
+    folderMemory.handle = fakeFolder('Backups', 'prompt').handle
+    const createObjectURL = vi.fn(() => 'blob:backup')
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }))
+    localStorage.setItem(AUTO_KEY, JSON.stringify({ soort: 'telefoon' }))
+    const user = userEvent.setup()
+    render(<App />)
+    await act(async () => {})
+    expect(createObjectURL).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Terug naar Mijn lijstjes' }))
+
+    await waitFor(() => expect(createObjectURL).toHaveBeenCalledOnce())
+    expect(
+      await screen.findByText('De dagelijkse backup staat als 2026-12-09-lijstjes.json in Downloads.'),
+    ).toBeVisible()
+    expect(loadAuto().waar).toBe('Downloads')
+  })
+
+  it('aanzetten maakt meteen een backup en toont waar die staat', async () => {
+    const folder = fakeFolder('Backups')
+    folderMemory.handle = folder.handle
+    const user = userEvent.setup()
+    render(<App />)
+    await openSettings(user)
+    await user.click(screen.getByRole('button', { name: 'Telefoon' }))
+    expect(
+      await screen.findByText(
+        'Automatische backup staat aan. De eerste backup staat als 2026-12-09-lijstjes.json in de map "Backups".',
+      ),
+    ).toBeVisible()
+    expect(Object.keys(folder.files)).toEqual(['2026-12-09-lijstjes.json'])
+    expect(screen.getByTestId('autobackup')).toHaveTextContent('Laatste backup: vandaag om 08:30 in de map "Backups".')
+  })
+})
+
+describe('AC62: zonder automatische backup gebeurt er niets', () => {
+  it('maakt geen backup en vraagt Google niets', async () => {
+    const drive = fakeDrive()
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Terug naar Mijn lijstjes' }))
+    expect(drive.fetchMock).not.toHaveBeenCalled()
+    expect(gis.vragen).toEqual([])
+  })
+})
