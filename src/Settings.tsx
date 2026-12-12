@@ -223,7 +223,7 @@ export default function Settings({
       <section className="setting backup-onderdeel">
         <h2>Backup</h2>
         <h3 className="backup-kop">Automatische backup</h3>
-        <p className="muted">Elke dag maakt Lijstjes vanzelf een backup, de eerste keer dat je de app opent.</p>
+        <p className="muted">Elke dag maakt Lijstjes vanzelf een backup.</p>
         <div className="modes" role="group" aria-label="Automatische backup">
           {(
             [
