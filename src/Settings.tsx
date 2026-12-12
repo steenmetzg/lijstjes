@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { ArrowLeft, CircleOff, Cloud, Download, FolderOpen, Mic, RotateCcw, Smartphone, Upload } from 'lucide-react'
+import { ArrowLeft, CircleOff, Cloud, Download, FolderOpen, Mic, RotateCcw, Smartphone, Upload, X } from 'lucide-react'
 import { laatsteTekst, type AutoBackup, type AutoMelding, type AutoSoort } from './autoBackup'
 import { BEWAAR, DRIVE_MAP } from './drive'
 import { backupFileName, contentCount, createBackup, parseBackup } from './backup'
@@ -267,9 +267,17 @@ export default function Settings({
           {laatste && ` Laatste backup: ${laatste}.`}
         </p>
         {autoMessage && (
-          <p className={autoMessage.kind === 'error' ? 'message error' : 'message'} role="status">
-            {autoMessage.text}
-          </p>
+          <section className={autoMessage.kind === 'error' ? 'voice error setting-melding' : 'voice setting-melding'}>
+            <p role="status">{autoMessage.text}</p>
+            <button
+              type="button"
+              className="voice-close"
+              aria-label="Melding sluiten"
+              onClick={() => setAutoMessage(null)}
+            >
+              <X size={18} strokeWidth={1.75} aria-hidden />
+            </button>
+          </section>
         )}
         {/* Met Google Drive is een backupmap niet nodig: ook Nu backup maken gaat naar Drive (F55). */}
         {autoSoort !== 'drive' && (
@@ -322,9 +330,12 @@ export default function Settings({
           />
         )}
         {message && (
-          <p className={message.kind === 'error' ? 'message error' : 'message'} role="status">
-            {message.text}
-          </p>
+          <section className={message.kind === 'error' ? 'voice error setting-melding' : 'voice setting-melding'}>
+            <p role="status">{message.text}</p>
+            <button type="button" className="voice-close" aria-label="Melding sluiten" onClick={() => setMessage(null)}>
+              <X size={18} strokeWidth={1.75} aria-hidden />
+            </button>
+          </section>
         )}
       </section>
 

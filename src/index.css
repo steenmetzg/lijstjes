@@ -1980,3 +1980,10 @@ html.vak-open body {
   padding-top: 0;
   border-top: none;
 }
+
+/* Een melding bij de backup in de instellingen: wit met de blauwe streep links, zoals onderaan Mijn lijstjes (F55). */
+.setting-melding {
+  margin-top: 12px;
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
