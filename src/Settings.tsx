@@ -290,7 +290,7 @@ export default function Settings({
             )}
           </>
         )}
-        <h3 className="backup-kop">Nu een backup maken of terugzetten</h3>
+        <h3 className="backup-kop">Zelf een backup maken of terugzetten</h3>
         <div className="backup-buttons">
           <button type="button" className="wide-button" onClick={handleBackup}>
             <Download size={20} strokeWidth={1.75} aria-hidden />
