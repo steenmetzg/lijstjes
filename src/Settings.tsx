@@ -220,63 +220,9 @@ export default function Settings({
         </section>
       )}
 
-      <section className="setting">
-        <h2>Backupmap</h2>
-        {canChooseFolder() ? (
-          <>
-            <p className="muted" data-testid="backupmap">
-              {folder ? `Map: ${folder.name}` : 'Nog geen map gekozen. Backups gaan dan naar Downloads.'}
-            </p>
-            <button type="button" className="wide-button" onClick={handleChooseFolder}>
-              <FolderOpen size={20} strokeWidth={1.75} aria-hidden />
-              {folder ? 'Andere map kiezen' : 'Map kiezen'}
-            </button>
-          </>
-        ) : (
-          <p className="muted">
-            Deze browser kan geen map onthouden. Backups gaan naar Downloads en bij inlezen kies je zelf het bestand.
-          </p>
-        )}
-      </section>
-
-      <section className="setting">
+      <section className="setting backup-onderdeel">
         <h2>Backup</h2>
-        <div className="backup-buttons">
-          <button type="button" className="wide-button" onClick={handleBackup}>
-            <Download size={20} strokeWidth={1.75} aria-hidden />
-            Backup maken
-          </button>
-          <button type="button" className="wide-button" onClick={handleRestore}>
-            <Upload size={20} strokeWidth={1.75} aria-hidden />
-            Backup inlezen
-          </button>
-        </div>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".json,application/json"
-          aria-label="Backupbestand"
-          hidden
-          onChange={handleFileInput}
-        />
-        {pendingRestore && (
-          <ConfirmDialog
-            title="Backup inlezen?"
-            text={`Backup${pendingRestore.when} met ${contentCount(pendingRestore.result.lijstjes)} inlezen? Dit vervangt al je huidige lijstjes.`}
-            confirmLabel="Inlezen"
-            onCancel={() => setPendingRestore(null)}
-            onConfirm={confirmRestore}
-          />
-        )}
-        {message && (
-          <p className={message.kind === 'error' ? 'message error' : 'message'} role="status">
-            {message.text}
-          </p>
-        )}
-      </section>
-
-      <section className="setting">
-        <h2>Automatische backup</h2>
+        <h3 className="backup-kop">Automatische backup</h3>
         <p className="muted">Elke dag maakt Lijstjes vanzelf een backup, de eerste keer dat je de app opent.</p>
         <div className="modes" role="group" aria-label="Automatische backup">
           {(
@@ -311,6 +257,55 @@ export default function Settings({
         {autoMessage && (
           <p className={autoMessage.kind === 'error' ? 'message error' : 'message'} role="status">
             {autoMessage.text}
+          </p>
+        )}
+        <h3 className="backup-kop">Backupmap</h3>
+        {canChooseFolder() ? (
+          <>
+            <p className="muted" data-testid="backupmap">
+              {folder ? `Map: ${folder.name}` : 'Nog geen map gekozen. Backups gaan dan naar Downloads.'}
+            </p>
+            <button type="button" className="wide-button" onClick={handleChooseFolder}>
+              <FolderOpen size={20} strokeWidth={1.75} aria-hidden />
+              {folder ? 'Andere map kiezen' : 'Map kiezen'}
+            </button>
+          </>
+        ) : (
+          <p className="muted">
+            Deze browser kan geen map onthouden. Backups gaan naar Downloads en bij inlezen kies je zelf het bestand.
+          </p>
+        )}
+        <h3 className="backup-kop">Nu een backup maken of terugzetten</h3>
+        <div className="backup-buttons">
+          <button type="button" className="wide-button" onClick={handleBackup}>
+            <Download size={20} strokeWidth={1.75} aria-hidden />
+            Backup maken
+          </button>
+          <button type="button" className="wide-button" onClick={handleRestore}>
+            <Upload size={20} strokeWidth={1.75} aria-hidden />
+            Backup inlezen
+          </button>
+        </div>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          aria-label="Backupbestand"
+          hidden
+          onChange={handleFileInput}
+        />
+        {pendingRestore && (
+          <ConfirmDialog
+            title="Backup inlezen?"
+            text={`Backup${pendingRestore.when} met ${contentCount(pendingRestore.result.lijstjes)} inlezen? Dit vervangt al je huidige lijstjes.`}
+            confirmLabel="Inlezen"
+            onCancel={() => setPendingRestore(null)}
+            onConfirm={confirmRestore}
+          />
+        )}
+        {message && (
+          <p className={message.kind === 'error' ? 'message error' : 'message'} role="status">
+            {message.text}
           </p>
         )}
       </section>
