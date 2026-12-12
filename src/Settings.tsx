@@ -169,12 +169,20 @@ export default function Settings({
   const laatste = autoSoort ? laatsteTekst(autoBackup.staat) : null
   const autoUitleg =
     autoSoort === 'drive'
-      ? `De backups staan in de map "${DRIVE_MAP}" in je Google Drive. De laatste ${BEWAAR} blijven bewaard.`
+      ? `De automatische backups staan in de map "${DRIVE_MAP}" in je Google Drive. De laatste ${BEWAAR} blijven bewaard.`
       : autoSoort === 'telefoon'
         ? folder
-          ? `De backups staan in de backupmap "${folder.name}". Lukt dat niet, dan gaan ze naar Downloads.`
-          : 'De backups gaan naar Downloads. Kies een backupmap om ze daar te bewaren.'
+          ? `De automatische backups staan in de backupmap "${folder.name}" (hieronder). Lukt dat niet, dan gaan ze naar Downloads.`
+          : 'De automatische backups gaan naar Downloads, want er is nog geen backupmap gekozen (hieronder).'
         : null
+  // De backupmap is voor Backup maken, en met Telefoon ook voor de automatische backups (F18, F55).
+  const mapUitleg = folder
+    ? autoSoort === 'telefoon'
+      ? `Map: ${folder.name}. Hier staan je automatische backups en de backups die je zelf maakt.`
+      : `Map: ${folder.name}. Hier staan de backups die je zelf maakt.`
+    : autoSoort === 'drive'
+      ? 'Nog geen map gekozen. Backups die je zelf maakt, gaan dan naar Downloads.'
+      : 'Nog geen map gekozen. Backups gaan dan naar Downloads.'
 
   function handleShowInstallQuestion() {
     forgetLater()
@@ -263,7 +271,7 @@ export default function Settings({
         {canChooseFolder() ? (
           <>
             <p className="muted" data-testid="backupmap">
-              {folder ? `Map: ${folder.name}` : 'Nog geen map gekozen. Backups gaan dan naar Downloads.'}
+              {mapUitleg}
             </p>
             <button type="button" className="wide-button" onClick={handleChooseFolder}>
               <FolderOpen size={20} strokeWidth={1.75} aria-hidden />
@@ -279,7 +287,7 @@ export default function Settings({
         <div className="backup-buttons">
           <button type="button" className="wide-button" onClick={handleBackup}>
             <Download size={20} strokeWidth={1.75} aria-hidden />
-            Backup maken
+            Nu backup maken
           </button>
           <button type="button" className="wide-button" onClick={handleRestore}>
             <Upload size={20} strokeWidth={1.75} aria-hidden />
