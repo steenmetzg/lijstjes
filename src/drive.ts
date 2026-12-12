@@ -105,6 +105,17 @@ async function mapBestaat(token: string, map: string): Promise<boolean> {
   }
 }
 
+/** Zoekt een map met de naam van de backupmap die Lijstjes eerder maakte (met drive.file ziet het alleen die). */
+async function zoekMap(token: string): Promise<string | null> {
+  const naam = DRIVE_MAP.replace(/'/g, "\\'")
+  const q = encodeURIComponent(
+    `name = '${naam}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
+  )
+  const r = await roep(token, 'GET', `${FILES}?q=${q}&orderBy=createdTime&pageSize=10&fields=files(id)`)
+  const { files = [] } = (await r.json()) as { files?: { id: string }[] }
+  return files[0]?.id ?? null
+}
+
 async function upload(token: string, map: string, naam: string, tekst: string): Promise<void> {
   const grens = `lijstjes-${Date.now().toString(36)}`
   const body =
@@ -134,7 +145,9 @@ export async function backupNaarDrive(
   naam: string,
   tekst: string,
 ): Promise<string> {
-  const id = map && (await mapBestaat(token, map)) ? map : await maakMap(token)
+  // Eerst de onthouden map; is die weg (of nog niet bekend), dan een bestaande map met dezelfde naam, en pas
+  // anders een nieuwe. Zo komt er nooit een tweede map Lijstjes backups bij (bugfix 1.10.2).
+  const id = (map && (await mapBestaat(token, map)) ? map : await zoekMap(token)) ?? (await maakMap(token))
   await upload(token, id, naam, tekst)
   await ruimOp(token, id)
   return id

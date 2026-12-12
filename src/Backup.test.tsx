@@ -206,6 +206,6 @@ describe('AC18: versienummer', () => {
     const user = userEvent.setup()
     render(<App />)
     await openSettings(user)
-    expect(screen.getByText('Versie: 1.10.1')).toBeInTheDocument()
+    expect(screen.getByText('Versie: 1.10.2')).toBeInTheDocument()
   })
 })

@@ -251,7 +251,7 @@ export function useAutoBackup(
     if (staat.soort === 'drive' && googleClientId()) laadGoogle().catch(() => {})
   }, [staat.soort])
 
-  const kies = useCallback(
+  const kiesEnMaak = useCallback(
     async (soort: AutoSoort | null): Promise<AutoMelding> => {
       const s = actueel.current.staat
       wachtOpTik.current = false
@@ -301,6 +301,20 @@ export function useAutoBackup(
       }
     },
     [bewaar],
+  )
+
+  const kies = useCallback(
+    async (soort: AutoSoort | null): Promise<AutoMelding> => {
+      // Zolang de eerste backup bezig is, maakt terugkomen in de app (bijvoorbeeld als het venster van Google sluit)
+      // geen tweede; anders kwamen er twee mappen Lijstjes backups in Drive (bugfix 1.10.2).
+      bezig.current = true
+      try {
+        return await kiesEnMaak(soort)
+      } finally {
+        bezig.current = false
+      }
+    },
+    [kiesEnMaak],
   )
 
   const nuNaarDrive = useCallback(async (): Promise<AutoMelding> => {
