@@ -174,7 +174,7 @@ export default function Settings({
         ? folder
           ? `Elke dag maakt Lijstjes vanzelf een backup in de backupmap "${folder.name}" (hieronder). Lukt dat niet, dan gaat hij naar Downloads.`
           : 'Elke dag maakt Lijstjes vanzelf een backup in Downloads, want er is nog geen backupmap gekozen (hieronder).'
-        : 'Lijstjes maakt geen automatische backup. Kies Google Drive of Telefoon om elke dag vanzelf een backup te maken.'
+        : 'Lijstjes maakt geen automatische backup. Je moet zelf een backup maken met Nu backup maken (hieronder). Kies Google Drive of Telefoon om elke dag vanzelf een backup te maken.'
   // De backupmap is voor Backup maken, en met Telefoon ook voor de automatische backups (F18, F55).
   const mapUitleg = folder
     ? autoSoort === 'telefoon'
