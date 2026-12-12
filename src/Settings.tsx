@@ -169,12 +169,12 @@ export default function Settings({
   const laatste = autoSoort ? laatsteTekst(autoBackup.staat) : null
   const autoUitleg =
     autoSoort === 'drive'
-      ? `De automatische backups staan in de map "${DRIVE_MAP}" in je Google Drive. De laatste ${BEWAAR} blijven bewaard.`
+      ? `Elke dag maakt Lijstjes vanzelf een backup in de map "${DRIVE_MAP}" in je Google Drive. De laatste ${BEWAAR} blijven bewaard.`
       : autoSoort === 'telefoon'
         ? folder
-          ? `De automatische backups staan in de backupmap "${folder.name}" (hieronder). Lukt dat niet, dan gaan ze naar Downloads.`
-          : 'De automatische backups gaan naar Downloads, want er is nog geen backupmap gekozen (hieronder).'
-        : null
+          ? `Elke dag maakt Lijstjes vanzelf een backup in de backupmap "${folder.name}" (hieronder). Lukt dat niet, dan gaat hij naar Downloads.`
+          : 'Elke dag maakt Lijstjes vanzelf een backup in Downloads, want er is nog geen backupmap gekozen (hieronder).'
+        : 'Lijstjes maakt geen automatische backup. Kies Google Drive of Telefoon om elke dag vanzelf een backup te maken.'
   // De backupmap is voor Backup maken, en met Telefoon ook voor de automatische backups (F18, F55).
   const mapUitleg = folder
     ? autoSoort === 'telefoon'
@@ -231,7 +231,6 @@ export default function Settings({
       <section className="setting backup-onderdeel">
         <h2>Backup</h2>
         <h3 className="backup-kop">Automatische backup</h3>
-        <p className="muted">Elke dag maakt Lijstjes vanzelf een backup.</p>
         <div className="modes" role="group" aria-label="Automatische backup">
           {(
             [
@@ -256,12 +255,10 @@ export default function Settings({
             )
           })}
         </div>
-        {autoUitleg && (
-          <p className="muted auto-uitleg" data-testid="autobackup">
-            {autoUitleg}
-            {laatste && ` Laatste backup: ${laatste}.`}
-          </p>
-        )}
+        <p className="muted auto-uitleg" data-testid="autobackup">
+          {autoUitleg}
+          {laatste && ` Laatste backup: ${laatste}.`}
+        </p>
         {autoMessage && (
           <p className={autoMessage.kind === 'error' ? 'message error' : 'message'} role="status">
             {autoMessage.text}
