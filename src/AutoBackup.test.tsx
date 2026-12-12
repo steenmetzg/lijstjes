@@ -237,6 +237,21 @@ describe('AC60: Nu backup maken met Google Drive', () => {
       ),
     ).toBeVisible()
     expect(drive.files.map((f) => f.name)).toEqual(['2026-12-09-0830-lijstjes.json'])
+    // Laatste backup toont ook een backup die je zelf maakte.
+    expect(screen.getByTestId('autobackup')).toHaveTextContent('Laatste backup: vandaag om 08:30 in Google Drive.')
+  })
+
+  it('Laatste backup is de nieuwste, automatisch of zelf gemaakt', () => {
+    const now = new Date(2026, 11, 9, 12, 0)
+    const s = {
+      laatste: new Date(2026, 11, 9, 8, 30).toISOString(),
+      waar: 'drive',
+      zelf: { tijd: new Date(2026, 11, 9, 11, 16).toISOString(), waar: 'drive' },
+    }
+    expect(laatsteTekst(s, now)).toBe('vandaag om 11:16 in Google Drive')
+    expect(laatsteTekst({ ...s, zelf: { tijd: new Date(2026, 11, 8, 9).toISOString(), waar: 'Downloads' } }, now)).toBe(
+      'vandaag om 08:30 in Google Drive',
+    )
   })
 })
 
