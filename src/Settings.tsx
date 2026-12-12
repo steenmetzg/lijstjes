@@ -175,7 +175,7 @@ export default function Settings({
   const laatste = autoSoort ? laatsteTekst(autoBackup.staat) : null
   const autoUitleg =
     autoSoort === 'drive'
-      ? `Elke dag maakt Lijstjes vanzelf een backup in de map "${DRIVE_MAP}" in je Google Drive. Ook Nu backup maken zet de backup daar. De laatste ${BEWAAR} backups blijven bewaard.`
+      ? `Elke dag maakt Lijstjes vanzelf een backup in de map "${DRIVE_MAP}" in je Google Drive. De laatste ${BEWAAR} backups blijven bewaard.`
       : autoSoort === 'telefoon'
         ? folder
           ? `Elke dag maakt Lijstjes vanzelf een backup in de backupmap "${folder.name}" (hieronder). Lukt dat niet, dan gaat hij naar Downloads.`

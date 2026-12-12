@@ -149,7 +149,7 @@ describe('AC60: Automatische backup naar Google Drive', () => {
     expect(drive.files.map((f) => f.name)).toEqual(['2026-12-09-lijstjes.json'])
     expect(screen.getByRole('button', { name: 'Google Drive' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('autobackup')).toHaveTextContent(
-      'Elke dag maakt Lijstjes vanzelf een backup in de map "Lijstjes backups" in je Google Drive. Ook Nu backup maken zet de backup daar. De laatste 7 backups blijven bewaard. Laatste backup: vandaag om 08:30 in Google Drive.',
+      'Elke dag maakt Lijstjes vanzelf een backup in de map "Lijstjes backups" in je Google Drive. De laatste 7 backups blijven bewaard. Laatste backup: vandaag om 08:30 in Google Drive.',
     )
     expect(loadAuto()).toMatchObject({ soort: 'drive', waar: 'drive', map: 'map1' })
   })
