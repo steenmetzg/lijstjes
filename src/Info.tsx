@@ -59,10 +59,14 @@ export default function Info({ onClose }: Props) {
       <section className="setting info">
         <h2>Instellingen</h2>
         {speechSupported() && <p>Zet de microfoon voor inspreken aan of uit.</p>}
-        <p>Met een backup bewaar je al je lijstjes in een bestand en zet je ze terug, ook op een andere telefoon.</p>
+        <p>
+          Met een backup bewaar je al je lijstjes in een bestand en zet je ze terug, ook op een andere telefoon. Met
+          Automatische backup maakt Lijstjes elke dag vanzelf een backup, in je Google Drive of op je telefoon.
+        </p>
         <p>
           Lijstjes telt anoniem hoe vaak de app wordt geïnstalleerd en geopend; wat je op je lijstjes zet, wordt nooit
-          verstuurd, behalve naar Google als je bij een lijstje Google, automatisch kiest.
+          verstuurd, behalve naar Google als je bij een lijstje Google, automatisch kiest of de automatische backup in Google
+          Drive zet.
         </p>
       </section>
 

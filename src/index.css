@@ -214,6 +214,11 @@ h2 {
   gap: 8px;
 }
 
+/* De uitleg onder de knoppen van Automatische backup (F55). */
+.auto-uitleg {
+  margin: 12px 0 0;
+}
+
 .wide-button {
   display: flex;
   align-items: center;
@@ -1958,4 +1963,27 @@ html.vak-open body {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* Het onderdeel Backup met de kopjes Automatische backup, Backupmap en Nu een backup. */
+.backup-kop {
+  margin: 20px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.backup-onderdeel h2 + .backup-kop {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: none;
+}
+
+/* Een melding bij de backup in de instellingen: wit met de blauwe streep links, zoals onderaan Mijn lijstjes (F55). */
+.setting-melding {
+  margin-top: 12px;
+  min-height: 0;
+  overflow-wrap: anywhere;
 }

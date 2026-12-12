@@ -605,13 +605,13 @@ export function isIngelogd(): boolean {
   }
 }
 
-interface TokenResponse {
+export interface TokenResponse {
   access_token?: string
   expires_in?: number | string
   error?: string
 }
 
-interface TokenClient {
+export interface TokenClient {
   callback: (r: TokenResponse) => void
   error_callback?: (e: unknown) => void
   requestAccessToken: (o?: { prompt?: string }) => void
@@ -634,7 +634,7 @@ interface GoogleGis {
 let gisLaden: Promise<void> | null = null
 let client: TokenClient | null = null
 
-function gis(): GoogleGis | undefined {
+export function gis(): GoogleGis | undefined {
   return (window as unknown as { google?: GoogleGis }).google
 }
 
