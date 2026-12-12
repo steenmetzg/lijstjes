@@ -31,8 +31,8 @@ export default function Info({ onClose }: Props) {
         <p>
           Je kunt zoveel lijstjes bijhouden als je wilt, elk met een eigen naam. Ook de volgorde van je lijstjes bepaal
           je zelf. Lijstjes onthoudt welk lijstje je het laatst gebruikte en opent dat meteen. Een lijstje gooi je weg
-          op Mijn lijstjes. In een lijstje gooi je met één tik alle afgevinkte items weg, of alle items. Per lijstje
-          kun je het scherm aan houden, zodat het niet uitgaat terwijl je bijvoorbeeld door de winkel loopt.
+          op Mijn lijstjes. In een lijstje gooi je met één tik alle afgevinkte items weg, of alle items. Per lijstje kun
+          je het scherm aan houden, zodat het niet uitgaat terwijl je bijvoorbeeld door de winkel loopt.
         </p>
       </section>
 
@@ -61,12 +61,13 @@ export default function Info({ onClose }: Props) {
         {speechSupported() && <p>Zet de microfoon voor inspreken aan of uit.</p>}
         <p>
           Met een backup bewaar je al je lijstjes in een bestand en zet je ze terug, ook op een andere telefoon. Met
-          Automatische backup maakt Lijstjes elke dag vanzelf een backup, in je Google Drive of op je telefoon.
+          Automatische backup maakt Lijstjes elke dag vanzelf een backup als er iets is veranderd, in je Google Drive of
+          op je telefoon.
         </p>
         <p>
           Lijstjes telt anoniem hoe vaak de app wordt geïnstalleerd en geopend; wat je op je lijstjes zet, wordt nooit
-          verstuurd, behalve naar Google als je bij een lijstje Google, automatisch kiest of de automatische backup in Google
-          Drive zet.
+          verstuurd, behalve naar Google als je bij een lijstje Google, automatisch kiest of de automatische backup in
+          Google Drive zet.
         </p>
       </section>
 
