@@ -25,6 +25,8 @@ export interface AutoStaat {
   waar?: string
   /** Het id van de map in Google Drive. */
   map?: string
+  /** Vingerafdruk van de inhoud van de laatste automatische backup: is er sindsdien iets veranderd? */
+  inhoud?: string
   /** De laatste backup die je zelf maakte (Nu backup maken): wanneer en waar. Telt niet als de dagelijkse backup. */
   zelf?: { tijd: string; waar: string }
 }
@@ -51,9 +53,23 @@ function saveAuto(s: AutoStaat) {
   }
 }
 
-/** Moet er vandaag nog een automatische backup komen? */
-export function backupNodig(s: AutoStaat, now: Date): boolean {
+/** Een korte vingerafdruk van de inhoud van de backup, zonder het tijdstip en het huidige lijstje (zoals WoonWerk). */
+export function vingerafdruk(lijstjes: readonly Lijstje[]): string {
+  const tekst = createBackup([...lijstjes], '', new Date(0))
+  let h1 = 0x811c9dc5
+  let h2 = 0
+  for (let i = 0; i < tekst.length; i++) {
+    const c = tekst.charCodeAt(i)
+    h1 = Math.imul(h1 ^ c, 0x01000193)
+    h2 = (Math.imul(h2, 31) + c) | 0
+  }
+  return `${tekst.length}-${(h1 >>> 0).toString(36)}-${(h2 >>> 0).toString(36)}`
+}
+
+/** Moet er nu een automatische backup komen? Hoogstens één per dag, en alleen als er iets veranderd is. */
+export function backupNodig(s: AutoStaat, now: Date, inhoud?: string): boolean {
   if (!s.soort) return false
+  if (inhoud !== undefined && s.inhoud === inhoud) return false
   if (!s.laatste) return true
   const laatste = new Date(s.laatste)
   return isNaN(laatste.getTime()) || dateKey(laatste) !== dateKey(now)
@@ -159,8 +175,9 @@ export function useAutoBackup(
     async (metTik: boolean) => {
       const s = actueel.current.staat
       const now = new Date()
-      if (bezig.current || !backupNodig(s, now)) return
       const { lijstjes: l, huidig: h } = actueel.current
+      const inhoud = vingerafdruk(l)
+      if (bezig.current || !backupNodig(s, now, inhoud)) return
       const naam = backupFileName(now)
       const tekst = createBackup([...l], h, now)
       bezig.current = true
@@ -178,14 +195,14 @@ export function useAutoBackup(
             token = await vraagDriveToegang(true)
           }
           const map = await backupNaarDrive(token, s.map, naam, tekst)
-          bewaar({ ...actueel.current.staat, laatste: now.toISOString(), waar: 'drive', map })
+          bewaar({ ...actueel.current.staat, laatste: now.toISOString(), waar: 'drive', map, inhoud })
         } else {
           const waar = await opTelefoon(naam, tekst, metTik)
           if (!waar) {
             wachtOpTik.current = true
             return
           }
-          bewaar({ ...actueel.current.staat, laatste: now.toISOString(), waar })
+          bewaar({ ...actueel.current.staat, laatste: now.toISOString(), waar, inhoud })
           if (waar === 'Downloads')
             actueel.current.onMelding({ kind: 'ok', text: `De dagelijkse backup staat als ${naam} in Downloads.` })
         }
@@ -234,7 +251,7 @@ export function useAutoBackup(
     if (staat.soort === 'drive' && googleClientId()) laadGoogle().catch(() => {})
   }, [staat.soort])
 
-  const kies = useCallback(
+  const kiesEnMaak = useCallback(
     async (soort: AutoSoort | null): Promise<AutoMelding> => {
       const s = actueel.current.staat
       wachtOpTik.current = false
@@ -247,11 +264,12 @@ export function useAutoBackup(
       const { lijstjes: l, huidig: h } = actueel.current
       const naam = backupFileName(now)
       const tekst = createBackup([...l], h, now)
+      const inhoud = vingerafdruk(l)
       if (soort === 'telefoon') {
         if (s.soort === 'drive') stopDrive()
         bewaar({ ...s, soort })
         const waar = await opTelefoon(naam, tekst, true)
-        bewaar({ ...actueel.current.staat, laatste: now.toISOString(), waar: waar ?? 'Downloads' })
+        bewaar({ ...actueel.current.staat, laatste: now.toISOString(), waar: waar ?? 'Downloads', inhoud })
         return {
           kind: 'ok',
           text: `Automatische backup staat aan. De eerste backup staat als ${naam} in ${waar === 'Downloads' || !waar ? 'Downloads' : `de map "${waar}"`}.`,
@@ -269,7 +287,7 @@ export function useAutoBackup(
       bewaar({ ...s, soort })
       try {
         const map = await backupNaarDrive(token, s.map, naam, tekst)
-        bewaar({ ...actueel.current.staat, laatste: now.toISOString(), waar: 'drive', map })
+        bewaar({ ...actueel.current.staat, laatste: now.toISOString(), waar: 'drive', map, inhoud })
         return {
           kind: 'ok',
           text: `Automatische backup staat aan. De eerste backup staat in de map "${DRIVE_MAP}" in je Google Drive.`,
@@ -283,6 +301,20 @@ export function useAutoBackup(
       }
     },
     [bewaar],
+  )
+
+  const kies = useCallback(
+    async (soort: AutoSoort | null): Promise<AutoMelding> => {
+      // Zolang de eerste backup bezig is, maakt terugkomen in de app (bijvoorbeeld als het venster van Google sluit)
+      // geen tweede; anders kwamen er twee mappen Lijstjes backups in Drive (bugfix 1.10.2).
+      bezig.current = true
+      try {
+        return await kiesEnMaak(soort)
+      } finally {
+        bezig.current = false
+      }
+    },
+    [kiesEnMaak],
   )
 
   const nuNaarDrive = useCallback(async (): Promise<AutoMelding> => {

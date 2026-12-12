@@ -4,7 +4,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { AUTO_KEY, backupNodig, laatsteTekst, loadAuto } from './autoBackup'
+import { AUTO_KEY, backupNodig, laatsteTekst, loadAuto, vingerafdruk } from './autoBackup'
 import { DRIVE_TOKEN_KEY } from './drive'
 import { list, storeLists } from './test/helpers'
 
@@ -66,20 +66,29 @@ function installGoogle() {
 }
 
 /** Google Drive, nagebootst: een map, de bestanden erin, en welke verzoeken er kwamen. */
-function fakeDrive(bestaand: string[] = []) {
+function fakeDrive(bestaand: string[] = [], mappen: string[] = []) {
   const files = bestaand.map((name, n) => ({ id: `oud${n}`, name, created: n }))
+  /** De mappen Lijstjes backups in Drive (hun id). */
+  const folders = [...mappen]
   const calls: string[] = []
+  /** Wordt aangeroepen bij elk verzoek, om iets te laten gebeuren terwijl de backup bezig is. */
+  const tijdens = { bijVerzoek: () => {} }
   let teller = 100
   const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET'
     calls.push(`${method} ${url.replace(/\?.*/, '')}`)
+    tijdens.bijVerzoek()
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
     if (method === 'POST' && url.includes('/upload/')) {
       const name = /"name":"([^"]+)"/.exec(String(init.body))![1]
       files.push({ id: `f${teller}`, name, created: teller++ })
       return json({ id: `f${teller}` })
     }
-    if (method === 'POST') return json({ id: 'map1' })
+    if (method === 'POST') {
+      const id = folders.length === 0 ? 'map1' : `map${folders.length + 1}`
+      folders.push(id)
+      return json({ id })
+    }
     if (method === 'DELETE') {
       const id = decodeURIComponent(url.split('/').pop()!)
       files.splice(
@@ -88,11 +97,13 @@ function fakeDrive(bestaand: string[] = []) {
       )
       return new Response(null, { status: 204 })
     }
+    if (url.includes('?q=') && decodeURIComponent(url).includes('vnd.google-apps.folder'))
+      return json({ files: folders.map((id) => ({ id })) })
     if (url.includes('?q=')) return json({ files: [...files].sort((a, b) => b.created - a.created) })
     return json({ id: 'map1', trashed: false })
   })
   vi.stubGlobal('fetch', fetchMock)
-  return { files, calls, fetchMock }
+  return { files, folders, calls, fetchMock, tijdens }
 }
 
 beforeEach(() => {
@@ -221,6 +232,38 @@ describe('AC60: Automatische backup naar Google Drive', () => {
   })
 })
 
+describe('AC60: nooit twee mappen Lijstjes backups (bugfix 1.10.2)', () => {
+  it('terugkomen in de app terwijl de eerste backup bezig is, maakt geen tweede map', async () => {
+    const drive = fakeDrive()
+    // Het venster van Google sluit: de app komt weer in beeld terwijl de eerste backup al bezig is.
+    let eenKeer = true
+    drive.tijdens.bijVerzoek = () => {
+      if (!eenKeer) return
+      eenKeer = false
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+    const user = userEvent.setup()
+    render(<App />)
+    await openSettings(user)
+    await user.click(screen.getByRole('button', { name: 'Google Drive' }))
+    expect(await screen.findByText(/De eerste backup staat in de map "Lijstjes backups"/)).toBeVisible()
+    await act(async () => {})
+    expect(drive.folders).toEqual(['map1'])
+    expect(drive.files.map((f) => f.name)).toEqual(['2026-12-09-lijstjes.json'])
+  })
+
+  it('zonder onthouden map gebruikt hij een bestaande map Lijstjes backups', async () => {
+    const drive = fakeDrive([], ['bestaand'])
+    const user = userEvent.setup()
+    render(<App />)
+    await openSettings(user)
+    await user.click(screen.getByRole('button', { name: 'Google Drive' }))
+    expect(await screen.findByText(/De eerste backup staat in de map "Lijstjes backups"/)).toBeVisible()
+    expect(drive.folders).toEqual(['bestaand'])
+    expect(loadAuto().map).toBe('bestaand')
+  })
+})
+
 describe('AC60: Nu backup maken met Google Drive', () => {
   it('zet de backup in de map in Drive en toont geen backupmap', async () => {
     const drive = fakeDrive()
@@ -252,6 +295,39 @@ describe('AC60: Nu backup maken met Google Drive', () => {
     expect(laatsteTekst({ ...s, zelf: { tijd: new Date(2026, 11, 8, 9).toISOString(), waar: 'Downloads' } }, now)).toBe(
       'vandaag om 08:30 in Google Drive',
     )
+  })
+})
+
+describe('AC63: alleen een automatische backup als er iets veranderd is', () => {
+  it('geen nieuwe backup als de lijstjes sinds de vorige niet veranderd zijn, wel als ze veranderd zijn', async () => {
+    const drive = fakeDrive()
+    const ah = [list('l1', 'AH', ['melk', 'brood'])]
+    localStorage.setItem(
+      AUTO_KEY,
+      JSON.stringify({
+        soort: 'drive',
+        laatste: new Date(2026, 11, 8, 9).toISOString(),
+        map: 'map1',
+        inhoud: vingerafdruk(ah),
+      }),
+    )
+    localStorage.setItem(DRIVE_TOKEN_KEY, JSON.stringify({ token: 'drive-token', tot: Date.now() + 3600_000 }))
+    const { unmount } = render(<App />)
+    await act(async () => {})
+    expect(drive.fetchMock).not.toHaveBeenCalled()
+    unmount()
+
+    // Iets veranderd: wel een backup.
+    storeLists([list('l1', 'AH', ['melk', 'brood', 'kaas'])], 'l1')
+    render(<App />)
+    await waitFor(() => expect(drive.files.map((f) => f.name)).toEqual(['2026-12-09-lijstjes.json']))
+    await waitFor(() => expect(loadAuto().inhoud).toBe(vingerafdruk([list('l1', 'AH', ['melk', 'brood', 'kaas'])])))
+  })
+
+  it('de vingerafdruk hangt niet af van het tijdstip', () => {
+    expect(vingerafdruk([list('l1', 'AH', ['melk'])])).toBe(vingerafdruk([list('l1', 'AH', ['melk'])]))
+    expect(vingerafdruk([list('l1', 'AH', ['melk'])])).not.toBe(vingerafdruk([list('l1', 'AH', ['kaas'])]))
+    expect(backupNodig({ soort: 'telefoon', inhoud: 'x' }, new Date(), 'x')).toBe(false)
   })
 })
 
