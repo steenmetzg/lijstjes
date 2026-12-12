@@ -82,6 +82,12 @@ export default function Settings({
   }
 
   async function handleBackup() {
+    // Met de automatische backup in Google Drive gaat ook deze backup daarheen (F55).
+    if (autoBackup.staat.soort === 'drive') {
+      setMessage({ kind: 'ok', text: 'Backup maken…' })
+      setMessage(await autoBackup.nuNaarDrive())
+      return
+    }
     const now = new Date()
     const name = backupFileName(now)
     const text = createBackup(lijstjes, huidig, now)
@@ -169,7 +175,7 @@ export default function Settings({
   const laatste = autoSoort ? laatsteTekst(autoBackup.staat) : null
   const autoUitleg =
     autoSoort === 'drive'
-      ? `Elke dag maakt Lijstjes vanzelf een backup in de map "${DRIVE_MAP}" in je Google Drive. De laatste ${BEWAAR} blijven bewaard.`
+      ? `Elke dag maakt Lijstjes vanzelf een backup in de map "${DRIVE_MAP}" in je Google Drive. Ook Nu backup maken zet de backup daar. De laatste ${BEWAAR} backups blijven bewaard.`
       : autoSoort === 'telefoon'
         ? folder
           ? `Elke dag maakt Lijstjes vanzelf een backup in de backupmap "${folder.name}" (hieronder). Lukt dat niet, dan gaat hij naar Downloads.`
@@ -180,9 +186,7 @@ export default function Settings({
     ? autoSoort === 'telefoon'
       ? `Map: ${folder.name}. Hier staan je automatische backups en de backups die je zelf maakt.`
       : `Map: ${folder.name}. Hier staan de backups die je zelf maakt.`
-    : autoSoort === 'drive'
-      ? 'Nog geen map gekozen. Backups die je zelf maakt, gaan dan naar Downloads.'
-      : 'Nog geen map gekozen. Backups gaan dan naar Downloads.'
+    : 'Nog geen map gekozen. Backups gaan dan naar Downloads.'
 
   function handleShowInstallQuestion() {
     forgetLater()
@@ -264,21 +268,27 @@ export default function Settings({
             {autoMessage.text}
           </p>
         )}
-        <h3 className="backup-kop">Backupmap</h3>
-        {canChooseFolder() ? (
+        {/* Met Google Drive is een backupmap niet nodig: ook Nu backup maken gaat naar Drive (F55). */}
+        {autoSoort !== 'drive' && (
           <>
-            <p className="muted" data-testid="backupmap">
-              {mapUitleg}
-            </p>
-            <button type="button" className="wide-button" onClick={handleChooseFolder}>
-              <FolderOpen size={20} strokeWidth={1.75} aria-hidden />
-              {folder ? 'Andere map kiezen' : 'Map kiezen'}
-            </button>
+            <h3 className="backup-kop">Backupmap</h3>
+            {canChooseFolder() ? (
+              <>
+                <p className="muted" data-testid="backupmap">
+                  {mapUitleg}
+                </p>
+                <button type="button" className="wide-button" onClick={handleChooseFolder}>
+                  <FolderOpen size={20} strokeWidth={1.75} aria-hidden />
+                  {folder ? 'Andere map kiezen' : 'Map kiezen'}
+                </button>
+              </>
+            ) : (
+              <p className="muted">
+                Deze browser kan geen map onthouden. Backups gaan naar Downloads en bij inlezen kies je zelf het
+                bestand.
+              </p>
+            )}
           </>
-        ) : (
-          <p className="muted">
-            Deze browser kan geen map onthouden. Backups gaan naar Downloads en bij inlezen kies je zelf het bestand.
-          </p>
         )}
         <h3 className="backup-kop">Nu een backup maken of terugzetten</h3>
         <div className="backup-buttons">
