@@ -4,7 +4,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { AUTO_KEY, backupNodig, laatsteTekst, loadAuto } from './autoBackup'
+import { AUTO_KEY, backupNodig, laatsteTekst, loadAuto, vingerafdruk } from './autoBackup'
 import { DRIVE_TOKEN_KEY } from './drive'
 import { list, storeLists } from './test/helpers'
 
@@ -252,6 +252,39 @@ describe('AC60: Nu backup maken met Google Drive', () => {
     expect(laatsteTekst({ ...s, zelf: { tijd: new Date(2026, 11, 8, 9).toISOString(), waar: 'Downloads' } }, now)).toBe(
       'vandaag om 08:30 in Google Drive',
     )
+  })
+})
+
+describe('AC63: alleen een automatische backup als er iets veranderd is', () => {
+  it('geen nieuwe backup als de lijstjes sinds de vorige niet veranderd zijn, wel als ze veranderd zijn', async () => {
+    const drive = fakeDrive()
+    const ah = [list('l1', 'AH', ['melk', 'brood'])]
+    localStorage.setItem(
+      AUTO_KEY,
+      JSON.stringify({
+        soort: 'drive',
+        laatste: new Date(2026, 11, 8, 9).toISOString(),
+        map: 'map1',
+        inhoud: vingerafdruk(ah),
+      }),
+    )
+    localStorage.setItem(DRIVE_TOKEN_KEY, JSON.stringify({ token: 'drive-token', tot: Date.now() + 3600_000 }))
+    const { unmount } = render(<App />)
+    await act(async () => {})
+    expect(drive.fetchMock).not.toHaveBeenCalled()
+    unmount()
+
+    // Iets veranderd: wel een backup.
+    storeLists([list('l1', 'AH', ['melk', 'brood', 'kaas'])], 'l1')
+    render(<App />)
+    await waitFor(() => expect(drive.files.map((f) => f.name)).toEqual(['2026-12-09-lijstjes.json']))
+    await waitFor(() => expect(loadAuto().inhoud).toBe(vingerafdruk([list('l1', 'AH', ['melk', 'brood', 'kaas'])])))
+  })
+
+  it('de vingerafdruk hangt niet af van het tijdstip', () => {
+    expect(vingerafdruk([list('l1', 'AH', ['melk'])])).toBe(vingerafdruk([list('l1', 'AH', ['melk'])]))
+    expect(vingerafdruk([list('l1', 'AH', ['melk'])])).not.toBe(vingerafdruk([list('l1', 'AH', ['kaas'])]))
+    expect(backupNodig({ soort: 'telefoon', inhoud: 'x' }, new Date(), 'x')).toBe(false)
   })
 })
 
