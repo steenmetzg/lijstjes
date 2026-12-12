@@ -108,6 +108,7 @@ export default function Settings({
         saved = false
       }
       if (saved) {
+        autoBackup.zelfGemaakt(folder.name)
         setMessage({
           kind: 'ok',
           text: `Backup van ${contentCount(lijstjes)} opgeslagen als ${name} in de map "${folder.name}".`,
@@ -115,6 +116,7 @@ export default function Settings({
         return
       }
       downloadFile(name, text)
+      autoBackup.zelfGemaakt('Downloads')
       setMessage({
         kind: 'error',
         text: `Opslaan in de map "${folder.name}" lukte niet. De backup van ${contentCount(lijstjes)} staat als ${name} in Downloads. Kies de map opnieuw met Map kiezen.`,
@@ -122,6 +124,7 @@ export default function Settings({
       return
     }
     downloadFile(name, text)
+    autoBackup.zelfGemaakt('Downloads')
     setMessage({ kind: 'ok', text: `Backup van ${contentCount(lijstjes)} opgeslagen als ${name} in Downloads.` })
   }
 
