@@ -149,7 +149,7 @@ describe('AC60: Automatische backup naar Google Drive', () => {
     expect(drive.files.map((f) => f.name)).toEqual(['2026-12-09-lijstjes.json'])
     expect(screen.getByRole('button', { name: 'Google Drive' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('autobackup')).toHaveTextContent(
-      'De backups staan in de map "Lijstjes backups" in je Google Drive. De laatste 7 blijven bewaard. Laatste backup: vandaag om 08:30 in Google Drive.',
+      'Elke dag maakt Lijstjes vanzelf een backup in de map "Lijstjes backups" in je Google Drive. De laatste 7 backups blijven bewaard. Laatste backup: vandaag om 08:30 in Google Drive.',
     )
     expect(loadAuto()).toMatchObject({ soort: 'drive', waar: 'drive', map: 'map1' })
   })
@@ -218,6 +218,25 @@ describe('AC60: Automatische backup naar Google Drive', () => {
     expect(gis.ingetrokken).toEqual(['drive-token'])
     expect(loadAuto().soort).toBeUndefined()
     expect(localStorage.getItem(DRIVE_TOKEN_KEY)).toBeNull()
+  })
+})
+
+describe('AC60: Nu backup maken met Google Drive', () => {
+  it('zet de backup in de map in Drive en toont geen backupmap', async () => {
+    const drive = fakeDrive()
+    localStorage.setItem(AUTO_KEY, JSON.stringify({ soort: 'drive', laatste: new Date().toISOString(), map: 'map1' }))
+    localStorage.setItem(DRIVE_TOKEN_KEY, JSON.stringify({ token: 'drive-token', tot: Date.now() + 3600_000 }))
+    const user = userEvent.setup()
+    render(<App />)
+    await openSettings(user)
+    expect(screen.queryByRole('button', { name: 'Map kiezen' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Nu backup maken' }))
+    expect(
+      await screen.findByText(
+        'Backup opgeslagen als 2026-12-09-0830-lijstjes.json in de map "Lijstjes backups" in je Google Drive.',
+      ),
+    ).toBeVisible()
+    expect(drive.files.map((f) => f.name)).toEqual(['2026-12-09-0830-lijstjes.json'])
   })
 })
 

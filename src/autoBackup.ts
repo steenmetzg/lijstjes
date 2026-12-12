@@ -112,6 +112,14 @@ export interface AutoBackup {
   staat: AutoStaat
   /** Automatische backup aan (`drive`, `telefoon`) of uit (`null`); aanroepen direct bij een tik. Maakt meteen een backup. */
   kies: (soort: AutoSoort | null) => Promise<AutoMelding>
+  /** Nu backup maken met Google Drive gekozen: de backup gaat ook naar de map in Drive. Aanroepen direct bij een tik. */
+  nuNaarDrive: () => Promise<AutoMelding>
+}
+
+/** Een backup die je zelf maakt, met de tijd erbij, zodat hij naast de automatische van die dag staat. */
+export function handBackupNaam(now: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${dateKey(now)}-${pad(now.getHours())}${pad(now.getMinutes())}-lijstjes.json`
 }
 
 /** `onMelding`: een melding onderaan, zoals "De dagelijkse backup staat in Downloads". */
@@ -267,5 +275,25 @@ export function useAutoBackup(
     [bewaar],
   )
 
-  return { staat, kies }
+  const nuNaarDrive = useCallback(async (): Promise<AutoMelding> => {
+    const now = new Date()
+    const { lijstjes: l, huidig: h } = actueel.current
+    const naam = handBackupNaam(now)
+    const tekst = createBackup([...l], h, now)
+    try {
+      // Direct bij de tik, anders houdt de browser het venster van Google tegen.
+      const token = loadDriveToken() ?? (await vraagDriveToegang(true))
+      const map = await backupNaarDrive(token, actueel.current.staat.map, naam, tekst)
+      bewaar({ ...actueel.current.staat, map })
+      return {
+        kind: 'ok',
+        text: `Backup opgeslagen als ${naam} in de map "${DRIVE_MAP}" in je Google Drive.`,
+      }
+    } catch (e) {
+      if (e instanceof GoogleFout && (e.status === 401 || e.status === 403)) vergeetDriveToken()
+      return { kind: 'error', text: 'De backup in Google Drive is niet gelukt. Probeer het opnieuw.' }
+    }
+  }, [bewaar])
+
+  return { staat, kies, nuNaarDrive }
 }

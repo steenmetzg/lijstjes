@@ -82,6 +82,12 @@ export default function Settings({
   }
 
   async function handleBackup() {
+    // Met de automatische backup in Google Drive gaat ook deze backup daarheen (F55).
+    if (autoBackup.staat.soort === 'drive') {
+      setMessage({ kind: 'ok', text: 'Backup maken…' })
+      setMessage(await autoBackup.nuNaarDrive())
+      return
+    }
     const now = new Date()
     const name = backupFileName(now)
     const text = createBackup(lijstjes, huidig, now)
@@ -169,12 +175,18 @@ export default function Settings({
   const laatste = autoSoort ? laatsteTekst(autoBackup.staat) : null
   const autoUitleg =
     autoSoort === 'drive'
-      ? `De backups staan in de map "${DRIVE_MAP}" in je Google Drive. De laatste ${BEWAAR} blijven bewaard.`
+      ? `Elke dag maakt Lijstjes vanzelf een backup in de map "${DRIVE_MAP}" in je Google Drive. De laatste ${BEWAAR} backups blijven bewaard.`
       : autoSoort === 'telefoon'
         ? folder
-          ? `De backups staan in de backupmap "${folder.name}". Lukt dat niet, dan gaan ze naar Downloads.`
-          : 'De backups gaan naar Downloads. Kies een backupmap om ze daar te bewaren.'
-        : null
+          ? `Elke dag maakt Lijstjes vanzelf een backup in de backupmap "${folder.name}" (hieronder). Lukt dat niet, dan gaat hij naar Downloads.`
+          : 'Elke dag maakt Lijstjes vanzelf een backup in Downloads, want er is nog geen backupmap gekozen (hieronder).'
+        : 'Lijstjes maakt geen automatische backup. Je moet zelf een backup maken met Nu backup maken (hieronder). Kies Google Drive of Telefoon om elke dag vanzelf een backup te maken.'
+  // De backupmap is voor Backup maken, en met Telefoon ook voor de automatische backups (F18, F55).
+  const mapUitleg = folder
+    ? autoSoort === 'telefoon'
+      ? `Map: ${folder.name}. Hier staan je automatische backups en de backups die je zelf maakt.`
+      : `Map: ${folder.name}. Hier staan de backups die je zelf maakt.`
+    : 'Nog geen map gekozen. Backups gaan dan naar Downloads.'
 
   function handleShowInstallQuestion() {
     forgetLater()
@@ -220,31 +232,69 @@ export default function Settings({
         </section>
       )}
 
-      <section className="setting">
-        <h2>Backupmap</h2>
-        {canChooseFolder() ? (
-          <>
-            <p className="muted" data-testid="backupmap">
-              {folder ? `Map: ${folder.name}` : 'Nog geen map gekozen. Backups gaan dan naar Downloads.'}
-            </p>
-            <button type="button" className="wide-button" onClick={handleChooseFolder}>
-              <FolderOpen size={20} strokeWidth={1.75} aria-hidden />
-              {folder ? 'Andere map kiezen' : 'Map kiezen'}
-            </button>
-          </>
-        ) : (
-          <p className="muted">
-            Deze browser kan geen map onthouden. Backups gaan naar Downloads en bij inlezen kies je zelf het bestand.
+      <section className="setting backup-onderdeel">
+        <h2>Backup</h2>
+        <h3 className="backup-kop">Automatische backup</h3>
+        <div className="modes" role="group" aria-label="Automatische backup">
+          {(
+            [
+              [null, 'Uit', CircleOff],
+              ['drive', 'Google Drive', Cloud],
+              ['telefoon', 'Telefoon', Smartphone],
+            ] as const
+          ).map(([soort, naam, Icon]) => {
+            const gekozen = (autoSoort ?? null) === soort
+            return (
+              <button
+                key={naam}
+                type="button"
+                className={gekozen ? 'mode selected' : 'mode'}
+                aria-pressed={gekozen}
+                disabled={autoBezig}
+                onClick={() => void handleAuto(soort)}
+              >
+                <Icon size={20} strokeWidth={1.75} aria-hidden />
+                <span>{naam}</span>
+              </button>
+            )
+          })}
+        </div>
+        <p className="muted auto-uitleg" data-testid="autobackup">
+          {autoUitleg}
+          {laatste && ` Laatste backup: ${laatste}.`}
+        </p>
+        {autoMessage && (
+          <p className={autoMessage.kind === 'error' ? 'message error' : 'message'} role="status">
+            {autoMessage.text}
           </p>
         )}
-      </section>
-
-      <section className="setting">
-        <h2>Backup</h2>
+        {/* Met Google Drive is een backupmap niet nodig: ook Nu backup maken gaat naar Drive (F55). */}
+        {autoSoort !== 'drive' && (
+          <>
+            <h3 className="backup-kop">Backupmap</h3>
+            {canChooseFolder() ? (
+              <>
+                <p className="muted" data-testid="backupmap">
+                  {mapUitleg}
+                </p>
+                <button type="button" className="wide-button" onClick={handleChooseFolder}>
+                  <FolderOpen size={20} strokeWidth={1.75} aria-hidden />
+                  {folder ? 'Andere map kiezen' : 'Map kiezen'}
+                </button>
+              </>
+            ) : (
+              <p className="muted">
+                Deze browser kan geen map onthouden. Backups gaan naar Downloads en bij inlezen kies je zelf het
+                bestand.
+              </p>
+            )}
+          </>
+        )}
+        <h3 className="backup-kop">Zelf een backup maken of terugzetten</h3>
         <div className="backup-buttons">
           <button type="button" className="wide-button" onClick={handleBackup}>
             <Download size={20} strokeWidth={1.75} aria-hidden />
-            Backup maken
+            Nu backup maken
           </button>
           <button type="button" className="wide-button" onClick={handleRestore}>
             <Upload size={20} strokeWidth={1.75} aria-hidden />
@@ -271,46 +321,6 @@ export default function Settings({
         {message && (
           <p className={message.kind === 'error' ? 'message error' : 'message'} role="status">
             {message.text}
-          </p>
-        )}
-      </section>
-
-      <section className="setting">
-        <h2>Automatische backup</h2>
-        <p className="muted">Elke dag maakt Lijstjes vanzelf een backup, de eerste keer dat je de app opent.</p>
-        <div className="modes" role="group" aria-label="Automatische backup">
-          {(
-            [
-              [null, 'Uit', CircleOff],
-              ['drive', 'Google Drive', Cloud],
-              ['telefoon', 'Telefoon', Smartphone],
-            ] as const
-          ).map(([soort, naam, Icon]) => {
-            const gekozen = (autoSoort ?? null) === soort
-            return (
-              <button
-                key={naam}
-                type="button"
-                className={gekozen ? 'mode selected' : 'mode'}
-                aria-pressed={gekozen}
-                disabled={autoBezig}
-                onClick={() => void handleAuto(soort)}
-              >
-                <Icon size={20} strokeWidth={1.75} aria-hidden />
-                <span>{naam}</span>
-              </button>
-            )
-          })}
-        </div>
-        {autoUitleg && (
-          <p className="muted auto-uitleg" data-testid="autobackup">
-            {autoUitleg}
-            {laatste && ` Laatste backup: ${laatste}.`}
-          </p>
-        )}
-        {autoMessage && (
-          <p className={autoMessage.kind === 'error' ? 'message error' : 'message'} role="status">
-            {autoMessage.text}
           </p>
         )}
       </section>

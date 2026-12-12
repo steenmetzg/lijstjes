@@ -1964,3 +1964,19 @@ html.vak-open body {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+/* Het onderdeel Backup met de kopjes Automatische backup, Backupmap en Nu een backup. */
+.backup-kop {
+  margin: 20px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.backup-onderdeel h2 + .backup-kop {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: none;
+}

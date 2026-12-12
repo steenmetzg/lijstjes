@@ -69,7 +69,7 @@ describe('AC15: backup maken en inlezen', () => {
     await openSettings(user)
     await user.click(screen.getByRole('button', { name: 'Map kiezen' }))
     expect(await screen.findByTestId('backupmap')).toHaveTextContent('Map: Lijstjes')
-    await user.click(screen.getByRole('button', { name: 'Backup maken' }))
+    await user.click(screen.getByRole('button', { name: 'Nu backup maken' }))
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Backup van 2 lijstjes en 3 items opgeslagen als 2026-11-06-lijstjes.json in de map "Lijstjes".',
     )
@@ -148,7 +148,7 @@ describe('AC15: backup maken en inlezen', () => {
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }))
     render(<App />)
     await openSettings(user)
-    await user.click(screen.getByRole('button', { name: 'Backup maken' }))
+    await user.click(screen.getByRole('button', { name: 'Nu backup maken' }))
     expect(screen.getByRole('status')).toHaveTextContent(
       'Backup van 1 lijstje en 0 items opgeslagen als 2026-11-06-lijstjes.json in Downloads.',
     )
@@ -171,7 +171,7 @@ describe('AC15: backupmap die niet antwoordt (1.9.3)', () => {
     await openSettings(user)
     expect(await screen.findByTestId('backupmap')).toHaveTextContent('Map: Lijstjes')
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], shouldAdvanceTime: true })
-    await user.click(screen.getByRole('button', { name: 'Backup maken' }))
+    await user.click(screen.getByRole('button', { name: 'Nu backup maken' }))
     expect(screen.getByRole('status')).toHaveTextContent('Backup maken…')
     await vi.advanceTimersByTimeAsync(5000)
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -194,7 +194,7 @@ describe('AC15: backupmap die niet antwoordt (1.9.3)', () => {
     render(<App />)
     await openSettings(user)
     expect(await screen.findByTestId('backupmap')).toHaveTextContent('Map: Lijstjes')
-    await user.click(screen.getByRole('button', { name: 'Backup maken' }))
+    await user.click(screen.getByRole('button', { name: 'Nu backup maken' }))
     expect(await screen.findByText(/lukte niet/)).toHaveTextContent('staat als 2026-11-06-lijstjes.json in Downloads')
     expect(createObjectURL).toHaveBeenCalledOnce()
     vi.unstubAllGlobals()
