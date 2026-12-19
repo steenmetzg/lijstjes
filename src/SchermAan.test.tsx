@@ -6,11 +6,6 @@ import { createBackup, parseBackup } from './backup'
 import { KENMERKEN_KEY, loadLijstjes } from './lists'
 import { list, storeLists } from './test/helpers'
 
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
-
 /** Een nagemaakte Screen Wake Lock API die bijhoudt hoeveel wake locks er vastgehouden worden. */
 function nepWakeLock() {
   const locks: { released: boolean; release: () => Promise<void> }[] = []

@@ -3,7 +3,6 @@ import { resolve } from 'node:path'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import App from './App'
-import { DRIVE_SCOPE } from './drive'
 import { GOOGLE_SCOPES } from './google'
 
 const lees = (naam: string) => readFileSync(resolve(process.cwd(), 'public', naam), 'utf8')
@@ -20,7 +19,7 @@ describe('AC58: Over Lijstjes en privacy op het web (F21, F53)', () => {
 
   it('de privacyverklaring noemt elk recht dat Lijstjes vraagt en Limited Use', () => {
     const privacy = lees('privacy.html')
-    for (const scope of [...GOOGLE_SCOPES.split(' '), DRIVE_SCOPE]) expect(privacy).toContain(scope)
+    for (const scope of [...GOOGLE_SCOPES.split(' '), 'https://www.googleapis.com/auth/drive.file']) expect(privacy).toContain(scope)
     expect(privacy).toContain('Limited Use')
     expect(privacy).toContain('href="./over.html"')
   })

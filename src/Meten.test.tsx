@@ -5,11 +5,6 @@ import App from './App'
 import { setMetenVoorTest, tel, telUrl } from 'pwa-basis'
 import { IOS_INSTALLATIE_KEY, METEN, startMeten } from './meten'
 
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
-
 const ECHT = { hostname: 'steenmetzg.github.io' }
 
 function tellingen(send: ReturnType<typeof vi.fn>) {

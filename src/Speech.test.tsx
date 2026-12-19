@@ -1,14 +1,9 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { bestSpoken, SPEECH_KEY, splitSpoken, spokenName } from './speech'
 import { itemTexts, list, rememberFirstList, storeLists, typeItem } from './test/helpers'
-
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
 
 // Nagemaakte spraakherkenning van Chrome: de test bepaalt wat er "gehoord" wordt.
 class FakeRecognition {

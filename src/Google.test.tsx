@@ -21,11 +21,6 @@ import {
 import { KENMERKEN_KEY, mergeHerinneringen, naarGoogle, splitKenmerken, zetGoogleUit, type Lijstje } from './lists'
 import { list, storeLists } from './test/helpers'
 
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
-
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 10, 7, 10, 0))

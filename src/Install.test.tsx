@@ -4,11 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { INSTALL_LATER_KEY } from './newVersion'
 
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
-
 // "Vandaag" is in alle tests vrijdag 6 november 2026.
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })

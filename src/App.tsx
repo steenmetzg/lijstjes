@@ -36,13 +36,13 @@ import { GOOGLE_AUTO, isAgenda, PER_ITEM, volgendeKeer, zetInAgenda, zichtbaar, 
 import GoogleMelding from './GoogleMelding'
 import type { Terug } from './google'
 import { useGoogle } from './useGoogle'
-import { useAutoBackup } from './autoBackup'
 import NewVersion, { Welkom } from './NewVersion'
 import { markVersionSeen, teMeldenBijOpenen, welkomGezien, welkomTonen } from './newVersion'
 import Reminders from './Reminders'
 import { dueItems } from './reminders'
 import Settings from './Settings'
-import { spraakMogelijk, useInstallatieVraag, useSpraak } from 'pwa-basis'
+import { spraakMogelijk, useAutoBackup, useInstallatieVraag, useSpraak } from 'pwa-basis'
+import { backupConfig } from './backup'
 import { KEY_PREFIX } from './storageKey'
 import { loadSpeechEnabled, saveSpeechEnabled, bestSpoken, spokenName } from './speech'
 
@@ -113,7 +113,7 @@ export default function App() {
   const [googleMeldingWeg, setGoogleMeldingWeg] = useState(false)
   // Elke dag vanzelf een backup, de eerste keer dat je de app opent (F55).
   const autoBackupMelding = useCallback((m: { kind: 'ok' | 'error'; text: string }) => setNotice(m), [])
-  const autoBackup = useAutoBackup(lijstjes, huidig ?? lijstje?.id ?? '', autoBackupMelding)
+  const autoBackup = useAutoBackup(backupConfig(lijstjes, huidig ?? lijstje?.id ?? ''), autoBackupMelding)
   useEffect(() => {
     if (!google.inloggenNodig) setGoogleMeldingWeg(false)
   }, [google.inloggenNodig])

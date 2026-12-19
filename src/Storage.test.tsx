@@ -1,14 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
-import folderStoreSource from './folderStore.ts?raw'
 import { rememberFirstList, typeItem } from './test/helpers'
-
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
+import { bewaardeMap, databases } from './test/indexedDb'
 
 describe('AC16: eigen opslag naast WoonWerk', () => {
   it('gebruikt alleen sleutels die met "lijstjes-" beginnen', async () => {
@@ -37,8 +32,16 @@ describe('AC16: eigen opslag naast WoonWerk', () => {
     expect(localStorage.getItem('spraak-aan')).toBe('nee')
   })
 
-  it('bewaart de backupmap in een eigen database', () => {
-    expect(folderStoreSource).toContain('const DB_NAME = `${KEY_PREFIX}backupmap`')
+  it('bewaart de backupmap in een eigen database', async () => {
+    const user = userEvent.setup()
+    const map = { name: 'Backups' }
+    ;(window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker = async () => map
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Instellingen en backup' }))
+    await user.click(screen.getByRole('button', { name: 'Map kiezen' }))
+    await waitFor(() => expect(bewaardeMap('lijstjes-backupmap')).toBe(map))
+    expect([...databases.keys()]).toEqual(['lijstjes-backupmap'])
+    delete (window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker
   })
 })
 

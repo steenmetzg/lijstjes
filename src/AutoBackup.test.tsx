@@ -4,17 +4,18 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { AUTO_KEY, backupNodig, laatsteTekst, loadAuto, vingerafdruk } from './autoBackup'
-import { DRIVE_TOKEN_KEY } from './drive'
+import { backupNodig, laatsteTekst, loadAuto as loadAutoBasis, vingerafdruk as vingerafdrukBasis } from 'pwa-basis'
+import { backupConfig } from './backup'
+import type { Lijstje } from './lists'
+import { zetMap } from './test/indexedDb'
 import { list, storeLists } from './test/helpers'
 
-const folderMemory = vi.hoisted(() => ({ handle: null as unknown }))
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => folderMemory.handle,
-  storeFolder: async (handle: unknown) => {
-    folderMemory.handle = handle
-  },
-}))
+// De sleutels die pwa-basis gebruikt; precies dezelfde als in Lijstjes 1.10, zodat de instelling blijft staan.
+const AUTO_KEY = 'lijstjes-autobackup'
+const DRIVE_TOKEN_KEY = 'lijstjes-drive-token'
+const loadAuto = () => loadAutoBasis(backupConfig([], ''))
+/** De vingerafdruk van de lijstjes, zoals de automatische backup hem onthoudt (zonder huidig lijstje). */
+const vingerafdruk = (l: Lijstje[], huidig = '') => vingerafdrukBasis(backupConfig(l, huidig).maak(new Date(0)))
 
 function fakeFolder(name: string, permission = 'granted') {
   const files: Record<string, string> = {}
@@ -109,7 +110,6 @@ function fakeDrive(bestaand: string[] = [], mappen: string[] = []) {
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 11, 9, 8, 30))
-  folderMemory.handle = null
   gis.geef = true
   gis.vragen = []
   gis.ingetrokken = []
@@ -324,8 +324,8 @@ describe('AC63: alleen een automatische backup als er iets veranderd is', () => 
     await waitFor(() => expect(loadAuto().inhoud).toBe(vingerafdruk([list('l1', 'AH', ['melk', 'brood', 'kaas'])])))
   })
 
-  it('de vingerafdruk hangt niet af van het tijdstip', () => {
-    expect(vingerafdruk([list('l1', 'AH', ['melk'])])).toBe(vingerafdruk([list('l1', 'AH', ['melk'])]))
+  it('de vingerafdruk hangt niet af van het tijdstip of het huidige lijstje', () => {
+    expect(vingerafdruk([list('l1', 'AH', ['melk'])])).toBe(vingerafdruk([list('l1', 'AH', ['melk'])], 'l1'))
     expect(vingerafdruk([list('l1', 'AH', ['melk'])])).not.toBe(vingerafdruk([list('l1', 'AH', ['kaas'])]))
     expect(backupNodig({ soort: 'telefoon', inhoud: 'x' }, new Date(), 'x')).toBe(false)
   })
@@ -334,7 +334,7 @@ describe('AC63: alleen een automatische backup als er iets veranderd is', () => 
 describe('AC61: Automatische backup op de telefoon', () => {
   it('met een backupmap zet hij de backup bij het openen stil in de map', async () => {
     const folder = fakeFolder('Backups')
-    folderMemory.handle = folder.handle
+    zetMap(folder.handle)
     localStorage.setItem(AUTO_KEY, JSON.stringify({ soort: 'telefoon' }))
     render(<App />)
     await waitFor(() => expect(Object.keys(folder.files)).toEqual(['2026-12-09-lijstjes.json']))
@@ -343,7 +343,7 @@ describe('AC61: Automatische backup op de telefoon', () => {
   })
 
   it('zonder map (of zonder toestemming) gaat hij bij de eerste tik naar Downloads, met een melding', async () => {
-    folderMemory.handle = fakeFolder('Backups', 'prompt').handle
+    zetMap(fakeFolder('Backups', 'prompt').handle)
     const createObjectURL = vi.fn(() => 'blob:backup')
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }))
     localStorage.setItem(AUTO_KEY, JSON.stringify({ soort: 'telefoon' }))
@@ -363,7 +363,7 @@ describe('AC61: Automatische backup op de telefoon', () => {
 
   it('aanzetten maakt meteen een backup en toont waar die staat', async () => {
     const folder = fakeFolder('Backups')
-    folderMemory.handle = folder.handle
+    zetMap(folder.handle)
     const user = userEvent.setup()
     render(<App />)
     await openSettings(user)

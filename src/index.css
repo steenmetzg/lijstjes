@@ -1718,7 +1718,9 @@ html.vak-open body {
   color: var(--muted);
 }
 
-.backup-onderdeel h2 + .backup-kop {
+.backup-onderdeel h2 + .backup-kop,
+/* Het onderdeel Backup uit pwa-basis staat in een eigen blok direct onder het kopje Backup. */
+.backup-onderdeel h2 + .backup > .backup-kop:first-child {
   margin-top: 4px;
   padding-top: 0;
   border-top: none;

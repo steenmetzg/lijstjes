@@ -1,16 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import App from './App'
 import { LISTS_KEY } from './lists'
 import { LAATSTE_VERSIE_KEY } from './newVersion'
 import { RELEASE_TEKSTEN } from './releaseTekst'
 import { list, rememberFirstList, storeLists } from './test/helpers'
 import pkg from '../package.json'
-
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
 
 const VERSIE = pkg.version
 

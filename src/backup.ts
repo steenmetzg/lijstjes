@@ -1,3 +1,6 @@
+import type { BackupConfig, GelezenBackup } from 'pwa-basis'
+import { googleClientId } from './google'
+import { IS_TEST, KEY_PREFIX } from './storageKey'
 import {
   basisLijstjes,
   itemsText,
@@ -23,16 +26,6 @@ export interface Backup {
   herinneringen?: Herinneringen
   /** Kenmerken van de lijstjes en de waarden van de items (vanaf versie 1.7, §8). */
   kenmerken?: KenmerkenOpslag
-}
-
-export function dateKey(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
-/** Bijvoorbeeld 2026-11-06-lijstjes.json (F19). */
-export function backupFileName(now: Date): string {
-  return `${dateKey(now)}-lijstjes.json`
 }
 
 export function createBackup(lijstjes: Lijstje[], huidig: string, now: Date): string {
@@ -71,4 +64,31 @@ export function parseBackup(text: string): { gemaakt: Date | null; lijstjes: Lij
   const gemaakt = backup.gemaakt ? new Date(backup.gemaakt) : null
   const huidig = typeof backup.huidig === 'string' && lijstjes.some((l) => l.id === backup.huidig) ? backup.huidig : lijstjes[0].id
   return { gemaakt: gemaakt && !isNaN(gemaakt.getTime()) ? gemaakt : null, lijstjes, huidig }
+}
+
+/**
+ * Wat pwa-basis nodig heeft voor de backup en de automatische backup (F18 t/m F20, F55): de naam van de app, de
+ * bestandsnaam (2026-11-06-lijstjes.json), de map "Lijstjes backups" in Google Drive en wat er in de backup zit.
+ */
+export function backupConfig(lijstjes: readonly Lijstje[], huidig: string): BackupConfig {
+  return {
+    app: 'Lijstjes',
+    bestand: APP_ID,
+    voorvoegsel: KEY_PREFIX,
+    test: IS_TEST,
+    clientId: googleClientId(),
+    // Voor de vingerafdruk ("is er iets veranderd?") maakt pwa-basis de backup op tijdstip 0. Het huidige lijstje telt
+    // daarin niet mee, zoals vanaf 1.10.1: alleen een ander lijstje openen geeft geen nieuwe automatische backup.
+    maak: (nu) => createBackup([...lijstjes], nu.getTime() === 0 ? '' : huidig, nu),
+    inhoud: () => contentCount(lijstjes),
+  }
+}
+
+/** Leest een backupbestand voor Backup inlezen; `zetTerug` vervangt na bevestiging alle lijstjes. */
+export function leesBackup(
+  tekst: string,
+  zetTerug: (lijstjes: Lijstje[], huidig: string) => void,
+): GelezenBackup {
+  const b = parseBackup(tekst)
+  return { gemaakt: b.gemaakt, inhoud: contentCount(b.lijstjes), zetTerug: () => zetTerug(b.lijstjes, b.huidig) }
 }
