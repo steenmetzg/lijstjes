@@ -12,6 +12,8 @@
  *   [prullenbak] het prullenbakje
  */
 export const RELEASE_TEKSTEN: Record<string, string> = {
+  // Alleen gedeelde code uit pwa-basis, voor de gebruiker verandert er niets: geen eigen tekst.
+  '1.11.0': '',
   '1.10.2': 'De automatische backup maakt in Google Drive niet meer een tweede map Lijstjes backups aan.',
   '1.10.1': 'De automatische backup wordt alleen nog gemaakt als er sinds de vorige iets is veranderd.',
   '1.10.0':

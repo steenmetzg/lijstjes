@@ -2,7 +2,8 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { IOS_INSTALLATIE_KEY, countUrl, setMetenVoorTest, startMeten, tel } from './meten'
+import { setMetenVoorTest, tel, telUrl } from 'pwa-basis'
+import { IOS_INSTALLATIE_KEY, METEN, startMeten } from './meten'
 
 vi.mock('./folderStore', () => ({
   loadStoredFolder: async () => null,
@@ -88,7 +89,7 @@ describe('AC35 (F39): tellen bij starten en installeren', () => {
   })
 
   it('stuurt alleen naam, titel, gebeurtenis en een willekeurig getal naar GoatCounter', () => {
-    const url = new URL(countUrl('installatie', false, 'abc'))
+    const url = new URL(telUrl({ ...METEN, test: false }, 'installatie', 'abc'))
     expect(url.origin + url.pathname).toBe('https://steenmetzg.goatcounter.com/count')
     expect([...url.searchParams.entries()]).toEqual([
       ['p', 'lijstjes-installatie'],
@@ -99,7 +100,7 @@ describe('AC35 (F39): tellen bij starten en installeren', () => {
   })
 
   it('de testversie telt apart, met lijstjes-test-', () => {
-    const url = new URL(countUrl('start-browser', true, 'abc'))
+    const url = new URL(telUrl({ ...METEN, test: true }, 'start-browser', 'abc'))
     expect(url.searchParams.get('p')).toBe('lijstjes-test-start-browser')
     expect(url.searchParams.get('t')).toBe('Lijstjes gestart (browser) (testversie)')
   })

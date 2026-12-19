@@ -10,7 +10,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react'
-import ConfirmDialog from './ConfirmDialog'
+import { ConfirmDialog } from 'pwa-basis'
 import type { Notice } from './ListView'
 import { itemsText, MAX_NAAM, nameError, openCount, verlopenCount, type Lijstje } from './lists'
 import { MoreAbove, MoreBelow } from './MoreItems'
