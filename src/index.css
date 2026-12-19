@@ -1114,6 +1114,17 @@ html.vak-open body {
   color: var(--accent);
 }
 
+.new-version-body p {
+  margin: 0;
+}
+
+/* Bij meer releases tegelijk een kopje per release: "Nieuw in 1.10" (F45). */
+.new-version-release {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 .inline-icon {
   display: inline-grid;
   place-items: center;

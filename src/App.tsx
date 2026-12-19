@@ -38,7 +38,7 @@ import type { Terug } from './google'
 import { useGoogle } from './useGoogle'
 import { useAutoBackup } from './autoBackup'
 import NewVersion, { Welkom } from './NewVersion'
-import { markVersionSeen, versionToAnnounce, welkomGezien, welkomTonen } from './newVersion'
+import { markVersionSeen, teMeldenBijOpenen, welkomGezien, welkomTonen } from './newVersion'
 import Reminders from './Reminders'
 import { dueItems } from './reminders'
 import Settings from './Settings'
@@ -132,7 +132,10 @@ export default function App() {
   // Welkom bij de allereerste keer openen, tot je hem sluit (F47). Eerst bepalen: daarna wordt er opgeslagen.
   const [welkom, setWelkom] = useState(welkomTonen)
   // Melding na het bijwerken van de app, tot je hem sluit (F45).
-  const [newVersion, setNewVersion] = useState(() => versionToAnnounce(__APP_VERSION__))
+  const [newVersion, setNewVersion] = useState(() => {
+    const meldingen = teMeldenBijOpenen(__APP_VERSION__)
+    return meldingen.length > 0 ? meldingen : null
+  })
   useEffect(() => {
     if (newVersion === null) markVersionSeen(__APP_VERSION__)
   }, [newVersion])
@@ -174,7 +177,7 @@ export default function App() {
             }}
           />
         )}
-        {newVersion && <NewVersion version={newVersion} onClose={() => setNewVersion(null)} />}
+        {newVersion && <NewVersion meldingen={newVersion} onClose={() => setNewVersion(null)} />}
         {googleMelding}
         {dueMelding}
       </>

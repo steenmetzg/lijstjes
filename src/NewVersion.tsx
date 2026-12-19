@@ -1,5 +1,5 @@
 import { CalendarDays, Clock, Info, Mic, SlidersHorizontal, Trash2, X, type LucideIcon } from 'lucide-react'
-import { RELEASE_TEKSTEN } from './releaseTekst'
+import type { ReleaseMelding } from 'pwa-basis'
 
 // De iconen die in een releasetekst tussen blokhaken mogen staan (zie releaseTekst.ts).
 const ICONEN: Record<string, { Icon: LucideIcon; naam: string }> = {
@@ -39,14 +39,22 @@ function metIconen(tekst: string, onInfo?: () => void) {
   })
 }
 
-/** Melding na het bijwerken van de app (F45): titel met het versienummer en de tekst van die versie. */
-export default function NewVersion({ version, onClose }: { version: string; onClose: () => void }) {
-  const tekst = RELEASE_TEKSTEN[version]
+/**
+ * Melding na het bijwerken van de app (F45): titel met het versienummer en de teksten van de releases die je nog niet
+ * zag (met "Nieuw in x.y" als het er meer zijn), en de extra tekst van deze versie.
+ */
+export default function NewVersion({ meldingen, onClose }: { meldingen: ReleaseMelding[]; onClose: () => void }) {
   return (
     <section className="voice new-version" aria-label="Nieuwe versie">
       <div className="new-version-body">
-        <strong>Nieuwe versie geïnstalleerd (v{version})</strong>
-        {tekst && <p>{metIconen(tekst)}</p>}
+        <strong>Nieuwe versie geïnstalleerd (v{__APP_VERSION__})</strong>
+        {meldingen.map((m) => (
+          <div key={m.release}>
+            {meldingen.length > 1 && <h3 className="new-version-release">Nieuw in {m.release}</h3>}
+            {m.tekst && <p>{metIconen(m.tekst)}</p>}
+            {m.extra && <p>{metIconen(m.extra)}</p>}
+          </div>
+        ))}
       </div>
       <button type="button" className="voice-close" aria-label="Melding nieuwe versie sluiten" onClick={onClose}>
         <X size={18} strokeWidth={1.75} aria-hidden />
