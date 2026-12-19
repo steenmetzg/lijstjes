@@ -3,7 +3,7 @@ import { ArrowLeft, CircleOff, Cloud, Download, FolderOpen, Mic, RotateCcw, Smar
 import { laatsteTekst, type AutoBackup, type AutoMelding, type AutoSoort } from './autoBackup'
 import { BEWAAR, DRIVE_MAP } from './drive'
 import { backupFileName, contentCount, createBackup, parseBackup } from './backup'
-import ConfirmDialog from './ConfirmDialog'
+import { ConfirmDialog } from 'pwa-basis'
 import { IS_TEST } from './storageKey'
 import {
   canChooseFolder,

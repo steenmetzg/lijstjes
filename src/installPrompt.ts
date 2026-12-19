@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { KEY_PREFIX } from './storageKey'
-import { tel } from './meten'
+import { tel } from 'pwa-basis'
 
 /** Het browsersignaal dat Chrome stuurt als de app installeerbaar is en nog niet geïnstalleerd. */
 export interface BeforeInstallPromptEvent extends Event {
