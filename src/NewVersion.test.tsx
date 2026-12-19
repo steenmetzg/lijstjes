@@ -1,16 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import App from './App'
 import { LISTS_KEY } from './lists'
 import { LAATSTE_VERSIE_KEY } from './newVersion'
 import { RELEASE_TEKSTEN } from './releaseTekst'
 import { list, rememberFirstList, storeLists } from './test/helpers'
 import pkg from '../package.json'
-
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
 
 const VERSIE = pkg.version
 
@@ -23,9 +18,8 @@ describe('AC40: melding na een nieuwe versie', () => {
     localStorage.setItem(LAATSTE_VERSIE_KEY, '1.6.2')
     const { unmount } = render(<App />)
     expect(melding()).toHaveTextContent(`Nieuwe versie geïnstalleerd (v${VERSIE})`)
-    if (RELEASE_TEKSTEN[VERSIE]?.includes('[schuifjes]')) {
-      expect(screen.getByRole('img', { name: 'schuifjes' })).toBeInTheDocument()
-    }
+    // De tekst van release 1.9 heeft het icoon van de schuifjes.
+    expect(screen.getAllByRole('img', { name: 'schuifjes' }).length).toBeGreaterThan(0)
     expect(melding()).not.toHaveTextContent('[')
     fireEvent.click(screen.getByRole('button', { name: 'Melding nieuwe versie sluiten' }))
     expect(melding()).toBeNull()
@@ -65,18 +59,45 @@ describe('AC41: geen melding bij een nieuwe installatie', () => {
   })
 })
 
-describe('AC42: releasetekst per versie', () => {
-  it('heeft een (eventueel lege) tekst voor de huidige versie', () => {
-    expect(RELEASE_TEKSTEN).toHaveProperty([VERSIE])
+describe('AC42: releasetekst per release, en eventueel per versie', () => {
+  const release = VERSIE.split('.').slice(0, 2).join('.')
+
+  it('heeft een (eventueel lege) tekst voor de huidige release', () => {
+    expect(RELEASE_TEKSTEN.releases).toHaveProperty([release])
   })
 
-  it('toont alleen de titel als er geen tekst is', () => {
-    localStorage.setItem(LAATSTE_VERSIE_KEY, '1.6.2')
-    const oud = RELEASE_TEKSTEN[VERSIE]
-    RELEASE_TEKSTEN[VERSIE] = ''
+  it('toont bij overgeslagen releases de teksten van elke release, de nieuwste eerst, met Nieuw in', () => {
+    localStorage.setItem(LAATSTE_VERSIE_KEY, '1.8.6')
     render(<App />)
-    expect(melding()).toHaveTextContent(/^Nieuwe versie geïnstalleerd \(v[\d.]+\)$/)
-    RELEASE_TEKSTEN[VERSIE] = oud
+    const kopjes = within(melding()!)
+      .getAllByRole('heading')
+      .map((h) => h.textContent)
+    expect(kopjes.indexOf('Nieuw in 1.10')).toBeLessThan(kopjes.indexOf('Nieuw in 1.9'))
+    expect(kopjes).not.toContain('Nieuw in 1.8')
+    expect(melding()).toHaveTextContent(RELEASE_TEKSTEN.releases['1.10'])
+  })
+
+  it('toont de extra tekst van een versie alleen bij die versie, ook als je de release al zag', () => {
+    const oud = { ...RELEASE_TEKSTEN.versies }
+    RELEASE_TEKSTEN.versies = { ...oud, [VERSIE]: 'Een extra tekst.' }
+    // Een eerdere versie van dezelfde release (bij x.y.0 de vorige release).
+    localStorage.setItem(LAATSTE_VERSIE_KEY, VERSIE.endsWith('.0') ? '1.10.2' : `${release}.0`)
+    render(<App />)
+    expect(melding()).toHaveTextContent('Een extra tekst.')
+    RELEASE_TEKSTEN.versies = oud
+  })
+
+  it('geeft geen melding als er voor de release en de versie geen tekst is', () => {
+    localStorage.setItem(LAATSTE_VERSIE_KEY, `${release}.0`)
+    const oud = RELEASE_TEKSTEN.releases[release]
+    const oudeVersies = RELEASE_TEKSTEN.versies
+    RELEASE_TEKSTEN.releases[release] = ''
+    RELEASE_TEKSTEN.versies = {}
+    render(<App />)
+    expect(melding()).toBeNull()
+    expect(localStorage.getItem(LAATSTE_VERSIE_KEY)).toBe(VERSIE)
+    RELEASE_TEKSTEN.releases[release] = oud
+    RELEASE_TEKSTEN.versies = oudeVersies
   })
 })
 

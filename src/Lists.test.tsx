@@ -6,11 +6,6 @@ import { CURRENT_KEY, dropIndex, LISTS_KEY } from './lists'
 import { itemButton, itemTexts, list, rememberFirstList, storeLists, typeItem } from './test/helpers'
 import { countHidden } from './visibility'
 
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
-
 // De meeste tests beginnen op het scherm van een lijstje, alsof de app al eerder gebruikt is.
 beforeEach(() => {
   rememberFirstList()

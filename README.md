@@ -43,13 +43,12 @@ Je lijstjes worden alleen op die telefoon bewaard. Maak daarom af en toe een bac
 - `src/ListView.tsx`: het scherm van één lijstje: typen, inspreken, afvinken, weggooien, leegmaken
 - `src/Lists.tsx`: het hoofdscherm Mijn lijstjes: maken, andere naam geven, weggooien met ongedaan maken
 - `src/lists.ts`: de gegevens, bewaren en ophalen, dubbele items herkennen
-- `src/speech.ts`: inspreken (het luisteren komt uit WoonWerk) en een zin opsplitsen in items
+- `src/speech.ts`: wat er met ingesproken tekst gebeurt (een zin opsplitsen in items, een naam); het luisteren komt uit pwa-basis
 - `src/Settings.tsx`: het scherm Instellingen en backup
 - `src/Info.tsx`: het scherm Over Lijstjes
-- `src/installPrompt.ts`: de vraag om de app te installeren (uit WoonWerk)
-- `src/backup.ts`, `src/files.ts` en `src/folderStore.ts`: backups maken, inlezen en de backupmap onthouden (uit WoonWerk)
-- `src/ConfirmDialog.tsx`: de bevestigingsvraag in de app zelf (uit WoonWerk)
-- `src/index.css`: de vormgeving
+- `src/backup.ts`: wat er in een backup zit en hoe hij wordt ingelezen, en de instellingen voor de backup uit pwa-basis
+- `src/index.css`: de vormgeving van Lijstjes zelf; de basisstijl komt uit pwa-basis
+- `pwa-basis` (in `package.json`, repo `steenmetzg/pwa-basis`): de gedeelde code van Lijstjes, WoonWerk en Timer: opslagsleutels, bevestigingsvraag, installatievraag, GoatCounter, melding nieuwe versie, luisteren met de microfoon, backup en automatische backup, basisstijl
 - `src/*.test.tsx`: de tests, per acceptatiecriterium
 - `public/`: app-icoon en manifest voor het installeren
 - `vite.config.ts`: bouwinstellingen, inclusief de service worker voor offline gebruik
