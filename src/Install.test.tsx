@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { INSTALL_LATER_KEY } from './installPrompt'
+import { INSTALL_LATER_KEY } from './newVersion'
 
 vi.mock('./folderStore', () => ({
   loadStoredFolder: async () => null,

@@ -13,6 +13,7 @@
  */
 export const RELEASE_TEKSTEN: Record<string, string> = {
   // Alleen gedeelde code uit pwa-basis, voor de gebruiker verandert er niets: geen eigen tekst.
+  '1.11.2': '',
   '1.11.1': '',
   '1.11.0': '',
   '1.10.2': 'De automatische backup maakt in Google Drive niet meer een tweede map Lijstjes backups aan.',

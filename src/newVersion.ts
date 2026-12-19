@@ -1,9 +1,11 @@
 // Melding na het bijwerken van de app (F45), zoals in WoonWerk.
 
-import { INSTALL_LATER_KEY } from './installPrompt'
 import { CURRENT_KEY, LISTS_KEY } from './lists'
 import { SPEECH_KEY } from './speech'
 import { KEY_PREFIX } from './storageKey'
+
+/** "Niet nu" bij de installatievraag; de sleutel staat in pwa-basis (`useInstallatieVraag`). */
+export const INSTALL_LATER_KEY = `${KEY_PREFIX}installatievraag-later`
 
 /** De versie van de app die het laatst is geopend. De testversie heeft zijn eigen sleutel (`lijstjes-test-…`). */
 export const LAATSTE_VERSIE_KEY = `${KEY_PREFIX}laatst-geopende-versie`

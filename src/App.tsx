@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Info from './Info'
-import { useInstallPrompt } from './installPrompt'
 import Lists, { type Deleted } from './Lists'
 import ListView, { type Notice } from './ListView'
 import {
@@ -43,7 +42,8 @@ import { markVersionSeen, versionToAnnounce, welkomGezien, welkomTonen } from '.
 import Reminders from './Reminders'
 import { dueItems } from './reminders'
 import Settings from './Settings'
-import { spraakMogelijk, useSpraak } from 'pwa-basis'
+import { spraakMogelijk, useInstallatieVraag, useSpraak } from 'pwa-basis'
+import { KEY_PREFIX } from './storageKey'
 import { loadSpeechEnabled, saveSpeechEnabled, bestSpoken, spokenName } from './speech'
 
 // Zo lang blijft een melding onderaan het lijstje staan, in milliseconden.
@@ -61,7 +61,7 @@ export default function App() {
   // Een lijstje dat op Mijn lijstjes is weggegooid; Mijn lijstjes toont dan Ongedaan maken (F12).
   const [justDeleted, setJustDeleted] = useState<Deleted | null>(null)
   const [speechEnabled, setSpeechEnabled] = useState(loadSpeechEnabled)
-  const installPrompt = useInstallPrompt()
+  const installPrompt = useInstallatieVraag(KEY_PREFIX)
   // Inspreken in het vak van een item: wat je zegt, komt in het veld Omschr (F46).
   const dicteer = useRef<((gezegd: string) => void) | null>(null)
   const speech = useSpraak(

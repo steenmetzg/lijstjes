@@ -3,8 +3,8 @@ import { ArrowLeft, CircleOff, Cloud, Download, FolderOpen, RotateCcw, Smartphon
 import { laatsteTekst, type AutoBackup, type AutoMelding, type AutoSoort } from './autoBackup'
 import { BEWAAR, DRIVE_MAP } from './drive'
 import { backupFileName, contentCount, createBackup, parseBackup } from './backup'
-import { ConfirmDialog, SpraakInstelling, spraakMogelijk } from 'pwa-basis'
-import { IS_TEST } from './storageKey'
+import { ConfirmDialog, SpraakInstelling, isGeinstalleerd, spraakMogelijk, vergeetLater, vraagWeerVanaf } from 'pwa-basis'
+import { IS_TEST, KEY_PREFIX } from './storageKey'
 import {
   canChooseFolder,
   canPickFileInFolder,
@@ -17,7 +17,6 @@ import {
   writeFileToFolder,
 } from './files'
 import { loadStoredFolder, storeFolder } from './folderStore'
-import { askAgainFrom, forgetLater, isInstalledApp } from './installPrompt'
 import type { Lijstje } from './lists'
 
 interface Props {
@@ -53,7 +52,7 @@ export default function Settings({
   const [folder, setFolder] = useState<FileSystemDirectoryHandle | null>(null)
   const [message, setMessage] = useState<Message | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
-  const [askAgain, setAskAgain] = useState(() => (isInstalledApp() ? null : askAgainFrom(new Date())))
+  const [askAgain, setAskAgain] = useState(() => (isGeinstalleerd() ? null : vraagWeerVanaf(KEY_PREFIX, new Date())))
   const [installMessage, setInstallMessage] = useState<string | null>(null)
   const [autoMessage, setAutoMessage] = useState<AutoMelding | null>(null)
   const [autoBezig, setAutoBezig] = useState(false)
@@ -191,7 +190,7 @@ export default function Settings({
     : 'Nog geen map gekozen. Backups gaan dan naar Downloads.'
 
   function handleShowInstallQuestion() {
-    forgetLater()
+    vergeetLater(KEY_PREFIX)
     setAskAgain(null)
     setInstallMessage(
       'De vraag om de app op je telefoon te installeren staat onderaan in het startscherm als de app geïnstalleerd kan worden.',
