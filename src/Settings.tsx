@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { ArrowLeft, CircleOff, Cloud, Download, FolderOpen, Mic, RotateCcw, Smartphone, Upload, X } from 'lucide-react'
+import { ArrowLeft, CircleOff, Cloud, Download, FolderOpen, RotateCcw, Smartphone, Upload, X } from 'lucide-react'
 import { laatsteTekst, type AutoBackup, type AutoMelding, type AutoSoort } from './autoBackup'
 import { BEWAAR, DRIVE_MAP } from './drive'
 import { backupFileName, contentCount, createBackup, parseBackup } from './backup'
-import { ConfirmDialog } from 'pwa-basis'
+import { ConfirmDialog, SpraakInstelling, spraakMogelijk } from 'pwa-basis'
 import { IS_TEST } from './storageKey'
 import {
   canChooseFolder,
@@ -19,7 +19,6 @@ import {
 import { loadStoredFolder, storeFolder } from './folderStore'
 import { askAgainFrom, forgetLater, isInstalledApp } from './installPrompt'
 import type { Lijstje } from './lists'
-import { speechSupported } from './speech'
 
 interface Props {
   lijstjes: Lijstje[]
@@ -214,24 +213,14 @@ export default function Settings({
         <h1>Instellingen en backup</h1>
       </header>
 
-      {speechSupported() && (
+      {spraakMogelijk() && (
         <section className="setting">
           <h2>Spraak</h2>
           <p className="muted">
             Met de microfoonknop rechts op de onderste regel van een lijstje spreek je items in. Werkt alleen met
             internet.
           </p>
-          <div className="modes single" role="group" aria-label="Spraak">
-            <button
-              type="button"
-              className={speechEnabled ? 'mode selected' : 'mode'}
-              aria-pressed={speechEnabled}
-              onClick={() => onChangeSpeechEnabled(!speechEnabled)}
-            >
-              <Mic size={20} strokeWidth={1.75} aria-hidden />
-              <span>Microfoon</span>
-            </button>
-          </div>
+          <SpraakInstelling aan={speechEnabled} onWijzig={onChangeSpeechEnabled} />
         </section>
       )}
 

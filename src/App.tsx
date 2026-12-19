@@ -43,7 +43,8 @@ import { markVersionSeen, versionToAnnounce, welkomGezien, welkomTonen } from '.
 import Reminders from './Reminders'
 import { dueItems } from './reminders'
 import Settings from './Settings'
-import { loadSpeechEnabled, saveSpeechEnabled, speechSupported, bestSpoken, spokenName, useSpeech } from './speech'
+import { spraakMogelijk, useSpraak } from 'pwa-basis'
+import { loadSpeechEnabled, saveSpeechEnabled, bestSpoken, spokenName } from './speech'
 
 // Zo lang blijft een melding onderaan het lijstje staan, in milliseconden.
 const NOTICE_MS = 5000
@@ -63,7 +64,8 @@ export default function App() {
   const installPrompt = useInstallPrompt()
   // Inspreken in het vak van een item: wat je zegt, komt in het veld Omschr (F46).
   const dicteer = useRef<((gezegd: string) => void) | null>(null)
-  const speech = useSpeech(
+  const speech = useSpraak(
+    'Lijstjes',
     // Op Mijn lijstjes is wat je zegt de naam van een nieuw lijstje (F31), op een lijstje zijn het items (F15).
     (alternatives) => {
       if (dicteer.current) dicteer.current(alternatives[0] ?? '')
@@ -457,7 +459,7 @@ export default function App() {
         onCloseNotice={() => setNotice(null)}
         reminders={reminders}
         mic={{
-          show: speechEnabled && speechSupported(),
+          show: speechEnabled && spraakMogelijk(),
           listening: speech.listening,
           start: () => {
             setNotice(null)
@@ -531,7 +533,7 @@ export default function App() {
         },
       }}
       mic={{
-        show: speechEnabled && speechSupported(),
+        show: speechEnabled && spraakMogelijk(),
         listening: speech.listening,
         start: (inVak) => {
           setNotice(null)
