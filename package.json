@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "lucide-react": "^1.60.0",
-    "pwa-basis": "github:steenmetzg/pwa-basis#v.1.0.0",
+    "pwa-basis": "github:steenmetzg/pwa-basis#v1.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
