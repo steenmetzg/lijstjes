@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Info from './Info'
-import { useInstallPrompt } from './installPrompt'
 import Lists, { type Deleted } from './Lists'
 import ListView, { type Notice } from './ListView'
 import {
@@ -37,13 +36,15 @@ import { GOOGLE_AUTO, isAgenda, PER_ITEM, volgendeKeer, zetInAgenda, zichtbaar, 
 import GoogleMelding from './GoogleMelding'
 import type { Terug } from './google'
 import { useGoogle } from './useGoogle'
-import { useAutoBackup } from './autoBackup'
 import NewVersion, { Welkom } from './NewVersion'
-import { markVersionSeen, versionToAnnounce, welkomGezien, welkomTonen } from './newVersion'
+import { markVersionSeen, teMeldenBijOpenen, welkomGezien, welkomTonen } from './newVersion'
 import Reminders from './Reminders'
 import { dueItems } from './reminders'
 import Settings from './Settings'
-import { loadSpeechEnabled, saveSpeechEnabled, speechSupported, bestSpoken, spokenName, useSpeech } from './speech'
+import { spraakMogelijk, useAutoBackup, useInstallatieVraag, useSpraak } from 'pwa-basis'
+import { backupConfig } from './backup'
+import { KEY_PREFIX } from './storageKey'
+import { loadSpeechEnabled, saveSpeechEnabled, bestSpoken, spokenName } from './speech'
 
 // Zo lang blijft een melding onderaan het lijstje staan, in milliseconden.
 const NOTICE_MS = 5000
@@ -60,10 +61,11 @@ export default function App() {
   // Een lijstje dat op Mijn lijstjes is weggegooid; Mijn lijstjes toont dan Ongedaan maken (F12).
   const [justDeleted, setJustDeleted] = useState<Deleted | null>(null)
   const [speechEnabled, setSpeechEnabled] = useState(loadSpeechEnabled)
-  const installPrompt = useInstallPrompt()
+  const installPrompt = useInstallatieVraag(KEY_PREFIX)
   // Inspreken in het vak van een item: wat je zegt, komt in het veld Omschr (F46).
   const dicteer = useRef<((gezegd: string) => void) | null>(null)
-  const speech = useSpeech(
+  const speech = useSpraak(
+    'Lijstjes',
     // Op Mijn lijstjes is wat je zegt de naam van een nieuw lijstje (F31), op een lijstje zijn het items (F15).
     (alternatives) => {
       if (dicteer.current) dicteer.current(alternatives[0] ?? '')
@@ -111,7 +113,7 @@ export default function App() {
   const [googleMeldingWeg, setGoogleMeldingWeg] = useState(false)
   // Elke dag vanzelf een backup, de eerste keer dat je de app opent (F55).
   const autoBackupMelding = useCallback((m: { kind: 'ok' | 'error'; text: string }) => setNotice(m), [])
-  const autoBackup = useAutoBackup(lijstjes, huidig ?? lijstje?.id ?? '', autoBackupMelding)
+  const autoBackup = useAutoBackup(backupConfig(lijstjes, huidig ?? lijstje?.id ?? ''), autoBackupMelding)
   useEffect(() => {
     if (!google.inloggenNodig) setGoogleMeldingWeg(false)
   }, [google.inloggenNodig])
@@ -130,7 +132,10 @@ export default function App() {
   // Welkom bij de allereerste keer openen, tot je hem sluit (F47). Eerst bepalen: daarna wordt er opgeslagen.
   const [welkom, setWelkom] = useState(welkomTonen)
   // Melding na het bijwerken van de app, tot je hem sluit (F45).
-  const [newVersion, setNewVersion] = useState(() => versionToAnnounce(__APP_VERSION__))
+  const [newVersion, setNewVersion] = useState(() => {
+    const meldingen = teMeldenBijOpenen(__APP_VERSION__)
+    return meldingen.length > 0 ? meldingen : null
+  })
   useEffect(() => {
     if (newVersion === null) markVersionSeen(__APP_VERSION__)
   }, [newVersion])
@@ -172,7 +177,7 @@ export default function App() {
             }}
           />
         )}
-        {newVersion && <NewVersion version={newVersion} onClose={() => setNewVersion(null)} />}
+        {newVersion && <NewVersion meldingen={newVersion} onClose={() => setNewVersion(null)} />}
         {googleMelding}
         {dueMelding}
       </>
@@ -457,7 +462,7 @@ export default function App() {
         onCloseNotice={() => setNotice(null)}
         reminders={reminders}
         mic={{
-          show: speechEnabled && speechSupported(),
+          show: speechEnabled && spraakMogelijk(),
           listening: speech.listening,
           start: () => {
             setNotice(null)
@@ -531,7 +536,7 @@ export default function App() {
         },
       }}
       mic={{
-        show: speechEnabled && speechSupported(),
+        show: speechEnabled && spraakMogelijk(),
         listening: speech.listening,
         start: (inVak) => {
           setNotice(null)

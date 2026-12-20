@@ -3,16 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { LISTS_KEY } from './lists'
+import { zetMap } from './test/indexedDb'
 import { itemButton, itemTexts, list, storeLists } from './test/helpers'
-
-// Een opgeslagen backupmap leeft in de tests in het geheugen in plaats van IndexedDB.
-const folderMemory = vi.hoisted(() => ({ handle: null as unknown }))
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => folderMemory.handle,
-  storeFolder: async (handle: unknown) => {
-    folderMemory.handle = handle
-  },
-}))
 
 /** Een nagebootste map op de telefoon die bijhoudt welke bestanden erin worden geschreven. */
 function fakeFolder(name: string) {
@@ -40,7 +32,6 @@ const win = window as unknown as { showDirectoryPicker?: unknown }
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 10, 6, 9, 0))
-  folderMemory.handle = null
 })
 
 afterEach(() => {
@@ -165,7 +156,7 @@ describe('AC15: backupmap die niet antwoordt (1.9.3)', () => {
     const folder = fakeFolder('Lijstjes')
     folder.handle.queryPermission = async () => 'prompt'
     folder.handle.requestPermission = () => new Promise<string>(() => {})
-    folderMemory.handle = folder.handle
+    zetMap(folder.handle)
     win.showDirectoryPicker = vi.fn(async () => folder.handle)
     render(<App />)
     await openSettings(user)
@@ -189,7 +180,7 @@ describe('AC15: backupmap die niet antwoordt (1.9.3)', () => {
     folder.handle.getFileHandle = async () => {
       throw new Error('kapot')
     }
-    folderMemory.handle = folder.handle
+    zetMap(folder.handle)
     win.showDirectoryPicker = vi.fn(async () => folder.handle)
     render(<App />)
     await openSettings(user)
@@ -206,6 +197,6 @@ describe('AC18: versienummer', () => {
     const user = userEvent.setup()
     render(<App />)
     await openSettings(user)
-    expect(screen.getByText('Versie: 1.10.2')).toBeInTheDocument()
+    expect(screen.getByText('Versie: 1.11.4')).toBeInTheDocument()
   })
 })

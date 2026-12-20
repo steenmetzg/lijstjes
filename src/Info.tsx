@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react'
-import { speechSupported } from './speech'
+import { spraakMogelijk } from 'pwa-basis'
 
 interface Props {
   onClose: () => void
@@ -45,7 +45,7 @@ export default function Info({ onClose }: Props) {
         </p>
       </section>
 
-      {speechSupported() && (
+      {spraakMogelijk() && (
         <section className="setting info">
           <h2>Inspreken</h2>
           <p>
@@ -58,7 +58,7 @@ export default function Info({ onClose }: Props) {
 
       <section className="setting info">
         <h2>Instellingen</h2>
-        {speechSupported() && <p>Zet de microfoon voor inspreken aan of uit.</p>}
+        {spraakMogelijk() && <p>Zet de microfoon voor inspreken aan of uit.</p>}
         <p>
           Met een backup bewaar je al je lijstjes in een bestand en zet je ze terug, ook op een andere telefoon. Met
           Automatische backup maakt Lijstjes elke dag vanzelf een backup als er iets is veranderd, in je Google Drive of

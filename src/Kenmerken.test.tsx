@@ -26,11 +26,6 @@ import {
 } from './lists'
 import { itemButton, itemTexts, list, storeLists, typeItem } from './test/helpers'
 
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
-
 // "Nu" is zaterdag 7 november 2026, 10:00; alleen de klok, zodat userEvent gewoon werkt.
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
